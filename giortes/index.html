@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Γιορτές και γενέθλια</title>
+<meta name="claude:search" content="Προσωπική εφαρμογή για γενέθλια, ονομαστικές εορτές και επετείους, με εισαγωγή επαφών από αρχείο vCard του κινητού. Δείχνει τι έρχεται τις επόμενες μέρες, υπολογίζει αυτόματα τη γιορτή από το όνομα με ελληνικό εορτολόγιο και τις ηλικίες των παιδιών, και γράφει υπενθυμίσεις στο Google Calendar. Birthday and name day tracker with a red pomegranate header, by Claude.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#1f1416;--mut:#6b585d;--pom:#b0152e;--pomD:#7e0d20;--pomT:#b0152e;--soft:#fcecef;--line:#efd9dd;--card:#fff;--gold:#ffc83d;--goldInk:#2a1d00;--sea:#1d5fa8;--seaInk:#fff;--bad:#b3122c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#160b0e;--ink:#f6eef0;--mut:#bba8ad;--pom:#8e1226;--pomD:#5e0915;--pomT:#ff7a90;--soft:#26131a;--line:#3b2229;--card:#1d0f13;--sea:#86b9ff;--seaInk:#0b1a2e;--bad:#ff7a8c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#160b0e;--ink:#f6eef0;--mut:#bba8ad;--pom:#8e1226;--pomD:#5e0915;--pomT:#ff7a90;--soft:#26131a;--line:#3b2229;--card:#1d0f13;--sea:#86b9ff;--seaInk:#0b1a2e;--bad:#ff7a8c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Commissioner,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Commissioner,system-ui,sans-serif;line-height:1.1;margin:0}
+h2{font-size:clamp(24px,5vw,32px);font-weight:800;margin:24px 0 8px}
+h3{font-size:19px;font-weight:600;margin:20px 0 6px}
+p{margin:8px 0}
+[hidden]{display:none!important}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%}
+textarea{min-height:88px;resize:vertical}
+label{display:block;font-weight:500;margin-top:14px}
+label>input,label>select,label>textarea{margin-top:6px;font-weight:400}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-weight:400}
+.chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--pom)}
+.pri,.ghost,.danger{min-height:44px;border-radius:12px;padding:0 18px;font-weight:600;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.pri{background:var(--pom);color:#fff}
+.pri:disabled{opacity:.55;cursor:default}
+.ghost{background:var(--soft);color:var(--ink)}
+.danger{background:none;border:1px solid var(--line);color:var(--bad)}
+.hint{color:var(--mut);font-size:14px}
+.msg{font-weight:500}
+.msg.bad{color:var(--bad)}
+
+/* hero */
+.hero{background:var(--pom);color:#fff;padding-top:max(18px,env(safe-area-inset-top,0px));padding-bottom:22px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600;font-size:16px}
+.by{font-size:13px;font-weight:500;border:1px solid rgba(255,255,255,.55);border-radius:99px;padding:1px 10px}
+.date{font-weight:800;font-size:clamp(32px,7.5vw,52px);line-height:1.05;margin:12px 0 10px}
+.tn{font-size:16px;max-width:60ch}
+.tn b{font-weight:600}
+.mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mc{background:#fff;color:#7e0d20;border-radius:99px;padding:4px 12px;font-weight:600;font-size:15px;border:0;min-height:36px}
+.fruit{width:clamp(86px,20vw,150px);height:auto;display:block}
+
+/* tabs */
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tab{flex:1 0 auto;min-height:50px;padding:0 8px;border:0;background:none;color:var(--mut);font-weight:600;font-size:clamp(14px,3.7vw,15px);border-bottom:3px solid transparent;position:relative}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--pom)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-left:6px;vertical-align:middle}
+
+.warn{background:var(--soft);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:15px}
+.bar-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:500;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.spacer{flex:1}
+
+/* upcoming */
+.day{display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.dcol{text-align:center}
+.dnum{font-weight:800;font-size:32px;line-height:1}
+.dmon{font-size:14px;font-weight:600;text-transform:none}
+.dwk{font-size:13px;color:var(--mut)}
+.is-today .dnum,.is-today .dmon{color:var(--pomT)}
+.rel{font-size:13px;color:var(--mut);margin-bottom:2px}
+.is-today .rel{color:var(--pomT);font-weight:600}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:7px 0;cursor:pointer}
+.it .k{margin-top:3px}
+.itb{border:0;background:none;padding:0;text-align:left;font-weight:600;line-height:1.3;min-height:24px;display:block}
+.k{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;flex:none}
+.k.bd{background:var(--pom);color:#fff}
+.k.nd{background:var(--gold);color:var(--goldInk)}
+.k.an{background:var(--sea);color:var(--seaInk)}
+.who small{display:block;color:var(--mut);font-size:14px;line-height:1.4}
+.tel{color:var(--pomT);font-weight:500;white-space:nowrap;text-decoration:none;display:inline-block;padding:4px 0}
+.more{border:0;background:none;color:var(--pomT);font-weight:600;min-height:40px;padding:0}
+
+.empty{padding:28px 0}
+.empty h3{font-size:22px;margin-top:0}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.path span{background:var(--soft);border-radius:8px;padding:4px 10px;font-weight:500;font-size:15px}
+.path i{font-style:normal;color:var(--mut)}
+
+/* contacts */
+.c{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;min-height:58px}
+.c b{font-weight:600;display:block}
+.meta{display:block;font-size:14px;color:var(--mut)}
+.chev{color:var(--mut);font-size:22px;flex:none}
+.star{color:#d79a00}
+
+/* import */
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;background:var(--card)}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--pom);transition:width .2s}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stats div{background:var(--soft);border-radius:12px;padding:10px 12px}
+.stats b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(20,4,8,.5);display:flex;justify-content:center;align-items:flex-end}
+.sheet-in{background:var(--bg);width:min(680px,100%);max-height:100%;overflow:auto;border-radius:18px 18px 0 0;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.sheet{align-items:center}.sheet-in{border-radius:18px;max-height:92%}}
+.sh-head{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);z-index:1}
+.sh-head h2{flex:1;text-align:center;font-size:18px;margin:0;font-weight:600}
+fieldset{border:0;padding:0;margin:22px 0 0}
+legend{font-weight:600;font-size:17px;padding:0}
+.dmy{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.dm{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:8px;margin-top:8px}
+.fr{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.fr .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+.fr label{margin-top:8px}
+.rm{border:0;background:none;color:var(--bad);font-weight:600;min-height:40px;padding:0;margin-top:6px}
+.sel-nd{margin-top:8px}
+
+.cf{position:fixed;inset:0;z-index:30;background:rgba(20,4,8,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.cf-in{background:var(--bg);border-radius:16px;padding:20px;max-width:420px;width:100%}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;z-index:40;max-width:calc(100% - 32px)}
+.foot{padding:36px 16px 44px;text-align:center;color:var(--mut);font-size:14px}
+.foot b{color:var(--pomT);font-weight:600}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hgrid">
+    <div>
+      <div class="brand">Γιορτές &amp; Γενέθλια <span class="by">by Claude</span></div>
+      <h1 class="date" id="hDate">Σήμερα</h1>
+      <p class="tn" id="hNames">Σήμερα γιορτάζουν…</p>
+      <div class="mine" id="hMine"></div>
+    </div>
+    <svg class="fruit" viewBox="0 0 120 124" aria-hidden="true">
+      <ellipse cx="62" cy="116" rx="36" ry="6" fill="#000" opacity=".22"/>
+      <path d="M70 14c10-9 24-9 31-4-8 1-17 6-23 14z" fill="#5fb85b"/>
+      <path d="M70 14c10-9 24-9 31-4-9 0-18 3-25 9z" fill="#3e8f43"/>
+      <path d="M48 20l5-10 6 8 6-9 5 10 3 9H45z" fill="#7e0d20"/>
+      <circle cx="60" cy="66" r="44" fill="#ff5a6e"/>
+      <path d="M104 66a44 44 0 0 1-77 29 44 44 0 0 0 65-48 44 44 0 0 1 12 19z" fill="#d62845"/>
+      <path d="M30 46a36 36 0 0 1 22-18" stroke="#ffd2d8" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <rect x="45" y="27" width="30" height="7" rx="3.5" fill="#9e1229"/>
+      <g fill="#fff3f5" opacity=".9"><circle cx="47" cy="62" r="3.2"/><circle cx="57" cy="70" r="3.2"/><circle cx="68" cy="61" r="3.2"/><circle cx="62" cy="80" r="3.2"/><circle cx="74" cy="74" r="3.2"/></g>
+    </svg>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Ενότητες">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-v="upcoming" aria-selected="true">Επόμενα</button>
+    <button class="tab" role="tab" data-v="contacts" aria-selected="false">Επαφές <span id="tCount"></span></button>
+    <button class="tab" role="tab" data-v="import" aria-selected="false">Εισαγωγή</button>
+    <button class="tab" role="tab" data-v="calendar" aria-selected="false">Ημερολόγιο<span id="tDot" class="dot" hidden></span></button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div id="warn" class="warn" hidden></div>
+
+  <section id="v-upcoming">
+    <div class="bar-row">
+      <div class="chips" id="rng">
+        <button class="chip" data-r="30" aria-pressed="true">30 μέρες</button>
+        <button class="chip" data-r="90" aria-pressed="false">3 μήνες</button>
+        <button class="chip" data-r="366" aria-pressed="false">Όλη η χρονιά</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="chips" id="scp">
+        <button class="chip" data-s="all" aria-pressed="true">Όλοι</button>
+        <button class="chip" data-s="star" aria-pressed="false">★ Αγαπημένοι</button>
+      </div>
+    </div>
+    <div id="upList"><p class="hint">Φόρτωση…</p></div>
+  </section>
+
+  <section id="v-contacts" hidden>
+    <label for="q" style="margin-top:18px">Αναζήτηση</label>
+    <input id="q" type="search" placeholder="Όνομα ή τηλέφωνο" autocomplete="off">
+    <div class="bar-row">
+      <div class="chips" id="flt">
+        <button class="chip" data-f="all" aria-pressed="true">Όλες</button>
+        <button class="chip" data-f="star" aria-pressed="false">★ Αγαπημένες</button>
+        <button class="chip" data-f="nobd" aria-pressed="false">Χωρίς γενέθλια</button>
+        <button class="chip" data-f="kids" aria-pressed="false">Με παιδιά</button>
+        <button class="chip" data-f="nond" aria-pressed="false">Χωρίς γιορτή</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="pri" id="addP">Νέα επαφή</button>
+    </div>
+    <p class="hint" id="cInfo"></p>
+    <div id="cList"></div>
+    <button class="ghost" id="cMore" hidden>Δείξε περισσότερες</button>
+  </section>
+
+  <section id="v-import" hidden>
+    <h2>Φέρε τις επαφές από το iPhone</h2>
+    <p>Το iPhone βγάζει όλες τις επαφές σε ένα αρχείο <b>.vcf</b>. Το ανεβάζεις εδώ και μπαίνουν όλες μαζί, με όσα γενέθλια, επετείους και συγγενείς έχεις ήδη γράψει στο κινητό.</p>
+    <div class="card">
+      <h3 style="margin-top:0">Στο iPhone (iOS 16 και μετά)</h3>
+      <div class="path"><span>Επαφές</span><i>›</i><span>Λίστες</span><i>›</i><span>κράτα πατημένο «Όλες οι επαφές»</span><i>›</i><span>Εξαγωγή</span><i>›</i><span>Αποθήκευση στα Αρχεία</span></div>
+      <p class="hint">Τα ονόματα των μενού μπορεί να διαφέρουν λίγο ανάλογα με την έκδοση. Αν δεν βρίσκεις την επιλογή, κάνε το από υπολογιστή στο icloud.com › Επαφές › επιλογή όλων › Εξαγωγή vCard.</p>
+      <div class="btns">
+        <label class="pri file" style="margin:0">Επιλογή αρχείου .vcf<input id="vcf" type="file" accept=".vcf,text/vcard,text/x-vcard"></label>
+      </div>
+      <div id="impRes" hidden>
+        <div class="stats" id="impStats"></div>
+        <label class="chk"><input type="checkbox" id="onlyDated"> Μόνο όσες έχουν ήδη γενέθλια, επέτειο ή συγγενείς</label>
+        <p class="hint">Αν φέρεις ξανά το ίδιο αρχείο αργότερα, οι επαφές που υπάρχουν ήδη αναγνωρίζονται από το τηλέφωνο ή το όνομα. Προστίθενται μόνο τα καινούργια στοιχεία και δεν χάνεται τίποτα από όσα έχεις συμπληρώσει.</p>
+        <div class="btns"><button class="pri" id="doImp">Εισαγωγή</button><button class="ghost" id="cancelImp">Άκυρο</button></div>
+      </div>
+      <div id="impProg" hidden><div class="bar"><i id="impBar"></i></div><p id="impTxt" class="hint"></p></div>
+      <p id="impMsg" class="msg" role="status"></p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Αντίγραφο ασφαλείας</h3>
+      <p>Κατέβασε όλα τα στοιχεία σε ένα αρχείο, για να τα έχεις φυλαγμένα. Με το ίδιο αρχείο μπορείς να τα επαναφέρεις.</p>
+      <div class="btns">
+        <button class="ghost" id="bk">Λήψη αντιγράφου</button>
+        <label class="ghost file" style="margin:0">Επαναφορά από αρχείο<input id="rsF" type="file" accept=".json,application/json"></label>
+      </div>
+      <p id="bkMsg" class="msg" role="status"></p>
+    </div>
+    <div class="btns"><button class="danger" id="wipeAll">Διαγραφή όλων των επαφών από την εφαρμογή</button></div>
+  </section>
+
+  <section id="v-calendar" hidden>
+    <h2>Υπενθυμίσεις στο Google Calendar</h2>
+    <p>Η εφαρμογή γράφει γενέθλια, γιορτές και επετείους στο Google Calendar σου, με ειδοποίηση στο κινητό. Όσοι γιορτάζουν την ίδια μέρα μπαίνουν σε ένα γεγονός, π.χ. «Γιορτάζουν: Γιώργος Π., Γεωργία Κ.», για να μη γεμίσει το ημερολόγιο.</p>
+    <div class="card">
+      <p id="calNo" hidden>Η σύνδεση με το Google Calendar δουλεύει όταν ανοίγεις την εφαρμογή μέσα από το Claude, με συνδεδεμένο το Google Calendar (claude.ai › Ρυθμίσεις › Connectors). Μπορείς να χρησιμοποιήσεις το αρχείο ημερολογίου πιο κάτω.</p>
+      <div id="calBox">
+        <button class="pri" id="calConn">Σύνδεση με Google Calendar</button>
+        <div id="calSet" hidden>
+          <label>Σε ποιο ημερολόγιο <select id="calSel"></select></label>
+          <p class="hint">Συμβουλή: φτιάξε από υπολογιστή στο calendar.google.com ένα ξεχωριστό ημερολόγιο «Γιορτές & Γενέθλια» και διάλεξέ το εδώ. Έτσι το κρύβεις ή το σβήνεις με ένα πάτημα.</p>
+          <fieldset><legend>Πότε να σε ειδοποιεί</legend>
+            <label class="chk"><input type="checkbox" id="r0" data-min="0"> Το πρωί της ημέρας, στις 09:00</label>
+            <label class="chk"><input type="checkbox" id="r1" data-min="780"> Το προηγούμενο βράδυ, στις 20:00</label>
+            <label class="chk"><input type="checkbox" id="r2" data-min="2820"> Δύο μέρες πριν, στις 10:00 (για δώρο)</label>
+          </fieldset>
+          <label>Γιορτές για <select id="ndScope"><option value="all">Όλες τις επαφές</option><option value="star">Μόνο τους αγαπημένους ★</option></select></label>
+          <p id="calPlan" class="msg"></p>
+          <div class="btns"><button class="pri" id="calSync">Συγχρονισμός τώρα</button></div>
+          <div id="calProg" hidden><div class="bar"><i id="calBar"></i></div><p id="calTxt" class="hint"></p></div>
+          <p id="calLast" class="hint"></p>
+        </div>
+        <p id="calMsg" class="msg" role="status"></p>
+        <div class="btns" id="calWipeRow" hidden><button class="danger" id="calWipe">Αφαίρεση όλων από το Google Calendar</button></div>
+      </div>
+    </div>
+    <div class="card" id="icsCard">
+      <h3 style="margin-top:0">Εναλλακτικά: αρχείο ημερολογίου</h3>
+      <p>Κατέβασε ένα αρχείο .ics και άνοιξέ το στο iPhone για να μπουν όλα στο Ημερολόγιο. Δεν ενημερώνεται μόνο του: αν αλλάξεις κάτι, θα χρειαστεί να το ξανακατεβάσεις.</p>
+      <div class="btns"><button class="ghost" id="icsBtn">Λήψη αρχείου .ics</button></div>
+      <p id="icsMsg" class="msg" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Γιορτές &amp; Γενέθλια · φτιαγμένο <b>by Claude</b><br>Οι γιορτές προτείνονται από ενσωματωμένο εορτολόγιο. Έλεγξε όσες σου φαίνονται λάθος.</footer>
+
+<div id="ed" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="edT">
+  <div class="sheet-in">
+    <div class="sh-head"><button class="ghost" id="edX" type="button">Κλείσιμο</button><h2 id="edT">Επαφή</h2><button class="pri" id="edSave" type="button">Αποθήκευση</button></div>
+    <form id="edF" autocomplete="off">
+      <label>Όνομα <input id="e-name"></label>
+      <label class="chk"><input type="checkbox" id="e-star"> Αγαπημένη επαφή ★</label>
+      <label>Τηλέφωνα <input id="e-phone" inputmode="tel" placeholder="π.χ. 6912345678"></label>
+      <fieldset><legend>Γενέθλια</legend><div class="dmy" id="e-bd"></div><p class="hint" id="e-age"></p></fieldset>
+      <fieldset><legend>Γιορτή</legend><select id="e-nd" class="sel-nd"></select><div class="dm" id="e-ndd" hidden></div><p class="hint" id="e-ndh"></p></fieldset>
+      <fieldset><legend>Επέτειοι</legend><div id="e-ev"></div><button type="button" class="ghost" id="e-evAdd">Προσθήκη επετείου</button></fieldset>
+      <fieldset><legend>Οικογένεια</legend><p class="hint">Σύζυγος, παιδιά και όποιον άλλον θες να θυμάσαι. Γράψε ημερομηνία γέννησης και η ηλικία υπολογίζεται μόνη της κάθε χρόνο.</p><div id="e-fam"></div><button type="button" class="ghost" id="e-famAdd">Προσθήκη μέλους</button></fieldset>
+      <label>Σημειώσεις <textarea id="e-notes" rows="3" placeholder="Ιδέες για δώρα, τι του αρέσει, ό,τι θες να θυμάσαι"></textarea></label>
+      <label class="chk"><input type="checkbox" id="e-cal"> Να μπαίνει στο Google Calendar</label>
+      <div class="btns"><button type="button" class="danger" id="edDel">Διαγραφή επαφής</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="cf" class="cf" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfT">
+  <div class="cf-in"><p id="cfT" style="font-weight:500"></p><div class="btns"><button class="pri" id="cfOk">Ναι</button><button class="ghost" id="cfNo">Άκυρο</button></div></div>
+</div>
+<div id="toast" class="toast" hidden role="status"></div>
+<datalist id="roles"><option value="Παιδί"><option value="Σύζυγος"><option value="Σύντροφος"><option value="Γονιός"><option value="Αδέλφι"><option value="Εγγόνι"><option value="Κουμπάρος"><option value="Νονός"><option value="Βαφτιστήρι"></datalist>
+<datalist id="evLabels"><option value="Γάμου"><option value="Αρραβώνα"><option value="Γνωριμίας"><option value="Βάφτισης"></datalist>
+
+<script>
+{
+/* ========== βασικά ========== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ').replace(/[^a-zα-ω0-9]/g, '');
+const pad = n => String(n).padStart(2, '0');
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clone = o => JSON.parse(JSON.stringify(o));
+const MG = ['Ιανουαρίου','Φεβρουαρίου','Μαρτίου','Απριλίου','Μαΐου','Ιουνίου','Ιουλίου','Αυγούστου','Σεπτεμβρίου','Οκτωβρίου','Νοεμβρίου','Δεκεμβρίου'];
+const MN = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
+const MS = ['Ιαν','Φεβ','Μαρ','Απρ','Μαΐ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
+const DAYS = ['Κυριακή','Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο'];
+const KL = {bd:'Γενέθλια', nd:'Γιορτή', an:'Επέτειος'};
+const KORD = {bd:0, nd:1, an:2};
+
+const t0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const mkDM = (y, m, d) => (m === 2 && d === 29 && !isLeap(y)) ? new Date(y, 1, 28) : new Date(y, m - 1, d);
+const dayDiff = (a, b) => Math.round((a - b) / 864e5);
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/* ========== εορτολόγιο ==========
+   κανόνας: "ΜΜ-ΗΗ" σταθερή, "E+n" μέρες από το Πάσχα, GEO / MAR οι κανόνες για Αγ. Γεώργιο και Αγ. Μάρκο.
+   όνομα με * = δεύτερη επιλογή για αυτό το όνομα */
+const ND_RAW = [
+['vas','01-01','Αγίου Βασιλείου','Βασίλειος Βασίλης Βασιλική Βασιλεία Βάσω Βάσια'],
+['fot0','01-06','Θεοφάνεια','Θεοφάνης Φάνης Θεοφανία Φανή Ιορδάνης Ιορδάνα Φώτης Φωτεινή* Φώτιος*'],
+['ioa','01-07','Αγίου Ιωάννου του Προδρόμου','Ιωάννης Γιάννης Γιαννάκης Ιωάννα Γιάννα Γιαννούλα Πρόδρομος'],
+['thds','01-11','Αγίου Θεοδοσίου','Θεοδόσιος Θεοδόσης'],
+['ant','01-17','Αγίου Αντωνίου','Αντώνιος Αντώνης Αντωνία'],
+['ath','01-18','Αγίων Αθανασίου και Κυρίλλου','Αθανάσιος Θανάσης Νάσος Αθανασία Κύριλλος'],
+['efth','01-20','Αγίου Ευθυμίου','Ευθύμιος Θύμιος'],
+['max','01-21','Αγίου Μαξίμου','Μάξιμος'],
+['tim','01-22','Αγίων Τιμοθέου και Αναστασίου','Τιμόθεος Αναστάσιος* Αναστάσης* Τάσος*'],
+['xen','01-24','Αγίας Ξένης','Ξένη Ξένια'],
+['gri','01-25','Αγίου Γρηγορίου του Θεολόγου','Γρηγόριος Γρηγόρης Γρηγορία'],
+['try','02-01','Αγίου Τρύφωνος','Τρύφων Τρύφωνας'],
+['ypa','02-02','Υπαπαντή του Κυρίου','Υπαπαντή'],
+['sym','02-03','Αγίου Συμεών','Συμεών'],
+['fot1','02-06','Αγίου Φωτίου','Φώτιος Φώτης*'],
+['nikf','02-09','Αγίου Νικηφόρου','Νικηφόρος'],
+['har','02-10','Αγίου Χαραλάμπους','Χαράλαμπος Μπάμπης Χάρης Χαραλαμπία'],
+['vla','02-11','Αγίου Βλασίου και Αγίας Θεοδώρας','Βλάσιος Βλάσης Θεοδώρα*'],
+['thet','02-17','Αγίου Θεοδώρου του Τήρωνος','Μαριάμνη Θεόδωρος* Θοδωρής* Θόδωρος*'],
+['foti','02-26','Αγίας Φωτεινής','Φωτεινή Φώφη'],
+['evd','03-01','Αγίας Ευδοκίας','Ευδοκία'],
+['ale1','03-17','Αγίου Αλεξίου','Αλέξιος Αλέξης'],
+['chr','03-19','Αγίων Χρυσάνθου και Δαρείας','Χρύσανθος Χρυσάνθη Χρύσα Δαρεία'],
+['eva','03-25','Ευαγγελισμός της Θεοτόκου','Ευάγγελος Βαγγέλης Ευαγγελία Βαγγελιώ Ευαγγελινή'],
+['geo','GEO','Αγίου Γεωργίου','Γεώργιος Γιώργος Γιώργης Γεωργία Γωγώ'],
+['mar','MAR','Αγίου Μάρκου','Μάρκος'],
+['ias','04-28','Αγίων Ιάσονος και Σωσιπάτρου','Ιάσων Ιάσονας'],
+['eir','05-05','Αγίας Ειρήνης','Ειρήνη Ρένα'],
+['chf','05-09','Αγίου Χριστοφόρου','Χριστόφορος'],
+['ach','05-15','Αγίου Αχιλλείου','Αχιλλέας Αχίλλειος'],
+['kon','05-21','Αγίων Κωνσταντίνου και Ελένης','Κωνσταντίνος Κώστας Κωστής Ντίνος Κωνσταντίνα Ντίνα Κωστούλα Ελένη Λένα Έλενα'],
+['thdo','05-29','Αγίας Θεοδοσίας','Θεοδοσία'],
+['bar','06-11','Αγίων Βαρθολομαίου και Βαρνάβα','Βαρθολομαίος Βαρνάβας'],
+['pet','06-29','Αγίων Πέτρου και Παύλου','Πέτρος Παύλος Παυλίνα'],
+['apo','06-30','Σύναξη των Αγίων Αποστόλων','Απόστολος Αποστολία Τόλης'],
+['ana1','07-01','Αγίων Αναργύρων','Κοσμάς* Δαμιανός* Ανάργυρος* Αργύρης*'],
+['kyr','07-07','Αγίας Κυριακής','Κυριακή Κική'],
+['pro','07-08','Αγίου Προκοπίου','Προκόπιος Προκόπης'],
+['efi','07-11','Αγίας Ευφημίας','Ευφημία'],
+['pai','07-12','Αγίου Παϊσίου','Παΐσιος'],
+['mrn','07-17','Αγίας Μαρίνας','Μαρίνα Μαργαρίτα'],
+['hli','07-20','Προφήτη Ηλία','Ηλίας'],
+['mag','07-22','Αγίων Μαρίας Μαγδαληνής και Μαρκέλλας','Μαγδαληνή Μαγδαλινή Μάγδα Μαρκέλλα'],
+['chri','07-24','Αγίας Χριστίνας','Χριστίνα'],
+['ann','07-25','Κοίμηση της Αγίας Άννας','Άννα Αννούλα'],
+['par','07-26','Αγίας Παρασκευής','Παρασκευή Παρασκευάς Βούλα Βιβή'],
+['pan','07-27','Αγίου Παντελεήμονος','Παντελεήμων Παντελής'],
+['sot','08-06','Μεταμόρφωση του Σωτήρος','Σωτήριος Σωτήρης Σωτηρία'],
+['mar15','08-15','Κοίμηση της Θεοτόκου','Μαρία Μαίρη Μαρίκα Μάρω Μαριάννα Μάριος Παναγιώτης Πάνος Παναγής Παναγιώτα Γιώτα Δέσποινα'],
+['ger','08-16','Αγίου Γερασίμου','Γεράσιμος'],
+['adr','08-26','Αγίων Αδριανού και Ναταλίας','Αδριανός Αδριανή Ναταλία'],
+['alx','08-30','Αγίου Αλεξάνδρου','Αλέξανδρος Αλέκος Αλεξάνδρα Αλέξης*'],
+['zax','09-05','Αγίων Ζαχαρίου και Ελισάβετ','Ζαχαρίας Ελισάβετ'],
+['sta','09-14','Ύψωση του Τιμίου Σταυρού','Σταύρος Σταυρούλα Βούλα'],
+['efi2','09-16','Αγίας Ευφημίας','Ευφημία*'],
+['sof','09-17','Αγίων Σοφίας, Πίστεως, Ελπίδος και Αγάπης','Σοφία Πίστη Ελπίδα Αγάπη'],
+['efs','09-20','Αγίου Ευσταθίου','Ευστάθιος Στάθης Ευσταθία'],
+['pol','09-23','Αγίας Πολυξένης','Πολυξένη'],
+['thek','09-24','Αγίας Θέκλας','Θέκλα'],
+['kyrk','09-29','Αγίου Κυριακού','Κυριάκος'],
+['dio','10-03','Αγίου Διονυσίου του Αρεοπαγίτου','Διονύσιος Διονύσης Διονυσία'],
+['thom2','10-06','Αγίου Θωμά του Αποστόλου','Θωμάς*'],
+['pel','10-08','Αγίας Πελαγίας','Πελαγία'],
+['luk','10-18','Αγίου Λουκά','Λουκάς'],
+['kleo','10-19','Αγίας Κλεοπάτρας','Κλεοπάτρα'],
+['art','10-20','Αγίων Αρτεμίου και Γερασίμου','Αρτέμιος Άρτεμις Γεράσιμος*'],
+['iak','10-23','Αγίου Ιακώβου του Αδελφοθέου','Ιάκωβος'],
+['dim','10-26','Αγίου Δημητρίου','Δημήτριος Δημήτρης Μήτσος Τζίμης Δήμος Δήμητρα Δημητρούλα'],
+['ana2','11-01','Αγίων Αναργύρων','Κοσμάς Δαμιανός Ανάργυρος Αργύρης'],
+['tax','11-08','Σύναξη των Ταξιαρχών','Μιχαήλ Μιχάλης Μιχαέλα Γαβριήλ Γαβριέλα Άγγελος Αγγελική Αγγελίνα Ταξιάρχης'],
+['nek','11-09','Αγίου Νεκταρίου','Νεκτάριος Νεκταρία'],
+['ore','11-10','Αγίου Ορέστη','Ορέστης'],
+['min','11-11','Αγίου Μηνά','Μηνάς'],
+['chrys','11-13','Αγίου Ιωάννου του Χρυσοστόμου','Χρυσόστομος'],
+['fil','11-14','Αγίου Φιλίππου','Φίλιππος'],
+['mat','11-16','Αγίου Ματθαίου','Ματθαίος'],
+['eis','11-21','Εισόδια της Θεοτόκου','Μαρία* Παναγιώτα* Δέσποινα*'],
+['aik','11-25','Αγίας Αικατερίνης','Αικατερίνη Κατερίνα Καίτη'],
+['sty','11-26','Αγίου Στυλιανού','Στυλιανός Στέλιος Στυλιανή Στέλλα'],
+['and','11-30','Αγίου Ανδρέα','Ανδρέας Αντρέας'],
+['por','12-02','Αγίου Πορφυρίου','Πορφύριος'],
+['var','12-04','Αγίας Βαρβάρας','Βαρβάρα'],
+['sav','12-05','Αγίου Σάββα','Σάββας'],
+['nik','12-06','Αγίου Νικολάου','Νικόλαος Νίκος Νικολής Νικολέτα Νικολίνα Νίκη'],
+['amv','12-07','Αγίου Αμβροσίου','Αμβρόσιος'],
+['ann2','12-09','Σύλληψη της Αγίας Άννας','Άννα*'],
+['spy','12-12','Αγίου Σπυρίδωνος','Σπυρίδων Σπύρος Σπυριδούλα'],
+['str','12-13','Αγίων Ευστρατίου και Λουκίας','Ευστράτιος Στράτος Στρατής Λουκία'],
+['ele','12-15','Αγίου Ελευθερίου','Ελευθέριος Λευτέρης Ελευθερία'],
+['dan','12-17','Αγίων Διονυσίου Ζακύνθου και Δανιήλ','Δανιήλ Διονύσιος* Διονύσης*'],
+['anas','12-22','Αγίας Αναστασίας','Αναστασία Νατάσα Τασούλα'],
+['evg','12-24','Αγίας Ευγενίας','Ευγενία Τζένη'],
+['xmas','12-25','Χριστούγεννα','Χρήστος Χρίστος Εμμανουήλ*'],
+['syn','12-26','Σύναξη της Θεοτόκου','Εμμανουήλ Μανώλης Μάνος Εμμανουέλα Ιωσήφ Δαβίδ'],
+['ste','12-27','Αγίου Στεφάνου','Στέφανος Στεφανία'],
+['thsat','E-43','Σάββατο του Αγίου Θεοδώρου','Θεόδωρος Θοδωρής Θόδωρος'],
+['ortho','E-42','Κυριακή της Ορθοδοξίας','Θεοδώρα'],
+['laz','E-8','Σάββατο του Λαζάρου','Λάζαρος'],
+['vai','E-7','Κυριακή των Βαΐων','Βάιος Βάγια Βάια'],
+['pas','E+0','Κυριακή του Πάσχα','Αναστάσιος Αναστάσης Ανέστης Τάσος Πασχάλης Πασχαλία Λάμπρος Λαμπρινή'],
+['raf','E+2','Τρίτη του Πάσχα','Ραφαήλ'],
+['zoi','E+5','Ζωοδόχου Πηγής','Ζωή Πηγή'],
+['thom','E+7','Κυριακή του Θωμά','Θωμάς'],
+['all','E+56','Αγίων Πάντων','']
+];
+const ALIAS = 'giorgos:Γιώργος yiorgos:Γιώργος george:Γιώργος georgios:Γεώργιος georgia:Γεωργία nikos:Νίκος nick:Νίκος nikolaos:Νικόλαος nicholas:Νικόλαος nikoleta:Νικολέτα niki:Νίκη kostas:Κώστας costas:Κώστας konstantinos:Κωνσταντίνος kostis:Κωστής konstantina:Κωνσταντίνα ntina:Ντίνα eleni:Ελένη helen:Ελένη elena:Έλενα lena:Λένα maria:Μαρία mary:Μαρία mairi:Μαίρη giannis:Γιάννης yannis:Γιάννης yiannis:Γιάννης ioannis:Ιωάννης john:Ιωάννης ioanna:Ιωάννα joanna:Ιωάννα gianna:Γιάννα dimitris:Δημήτρης dimitrios:Δημήτριος jim:Τζίμης dimitra:Δήμητρα katerina:Κατερίνα aikaterini:Αικατερίνη catherine:Αικατερίνη anna:Άννα sofia:Σοφία sophia:Σοφία christos:Χρήστος christina:Χριστίνα panagiotis:Παναγιώτης panos:Πάνος panagiota:Παναγιώτα giota:Γιώτα vasilis:Βασίλης vassilis:Βασίλης vasileios:Βασίλειος vasiliki:Βασιλική vaso:Βάσω michalis:Μιχάλης michael:Μιχαήλ michail:Μιχαήλ spyros:Σπύρος spiros:Σπύρος stelios:Στέλιος stella:Στέλλα petros:Πέτρος peter:Πέτρος pavlos:Παύλος paul:Παύλος alexandros:Αλέξανδρος alexander:Αλέξανδρος alexandra:Αλεξάνδρα alexis:Αλέξης andreas:Ανδρέας andrew:Ανδρέας thanasis:Θανάσης athanasios:Αθανάσιος eirini:Ειρήνη irini:Ειρήνη irene:Ειρήνη angeliki:Αγγελική angelos:Άγγελος evangelia:Ευαγγελία vangelis:Βαγγέλης evangelos:Ευάγγελος despina:Δέσποινα theodora:Θεοδώρα theodoros:Θεόδωρος thodoris:Θοδωρής fotis:Φώτης fotini:Φωτεινή stavros:Σταύρος stavroula:Σταυρούλα manolis:Μανώλης manos:Μάνος emmanouil:Εμμανουήλ sotiris:Σωτήρης sotiria:Σωτηρία ilias:Ηλίας antonis:Αντώνης antonios:Αντώνιος antonia:Αντωνία apostolos:Απόστολος lefteris:Λευτέρης eleftheria:Ελευθερία kyriakos:Κυριάκος kyriaki:Κυριακή kiki:Κική marina:Μαρίνα margarita:Μαργαρίτα paraskevi:Παρασκευή voula:Βούλα vivi:Βιβή zoi:Ζωή zoe:Ζωή natasa:Νατάσα anastasia:Αναστασία tasos:Τάσος anastasios:Αναστάσιος haris:Χάρης babis:Μπάμπης charalampos:Χαράλαμπος grigoris:Γρηγόρης thomas:Θωμάς lazaros:Λάζαρος markos:Μάρκος loukas:Λουκάς matthaios:Ματθαίος filippos:Φίλιππος savvas:Σάββας stefanos:Στέφανος stefania:Στεφανία stathis:Στάθης stratos:Στράτος dionysis:Διονύσης gerasimos:Γεράσιμος pantelis:Παντελής argyris:Αργύρης kosmas:Κοσμάς nektarios:Νεκτάριος varvara:Βαρβάρα evgenia:Ευγενία jenny:Τζένη iason:Ιάσων jason:Ιάσων zacharias:Ζαχαρίας daniel:Δανιήλ david:Δαβίδ iosif:Ιωσήφ gavriil:Γαβριήλ rafail:Ραφαήλ xenia:Ξένια lambros:Λάμπρος lamprini:Λαμπρινή iakovos:Ιάκωβος achilleas:Αχιλλέας orestis:Ορέστης christoforos:Χριστόφορος magdalini:Μαγδαληνή natalia:Ναταλία chrysa:Χρύσα';
+
+const ND = ND_RAW.map(([id, rule, label, names]) => {
+  const raw = names ? names.split(' ') : [];
+  return {id, rule, label, raw, names: raw.filter(n => !n.endsWith('*'))};
+});
+const NDI = new Map(ND.map(e => [e.id, e]));
+const IDX = new Map();
+for (const pass of [0, 1]) for (const e of ND) for (const n of e.raw) {
+  const sec = n.endsWith('*');
+  if ((pass === 1) !== sec) continue;
+  const k = norm(n.replace('*', ''));
+  const a = IDX.get(k) || [];
+  if (!a.includes(e)) a.push(e);
+  IDX.set(k, a);
+}
+for (const pair of ALIAS.split(' ')) { const [lat, gr] = pair.split(':'); const t = IDX.get(norm(gr)); if (t && !IDX.has(lat)) IDX.set(lat, t); }
+const lookup = name => IDX.get(norm(name)) || [];
+
+function easter(y) { // ορθόδοξο Πάσχα, γρηγοριανή ημερομηνία (1900 έως 2099)
+  const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7, s = d + e + 114;
+  return new Date(y, Math.floor(s / 31) - 1, (s % 31) + 1 + 13);
+}
+const EC = new Map();
+const easterC = y => { if (!EC.has(y)) EC.set(y, easter(y)); return EC.get(y); };
+function ruleDate(r, y) {
+  if (/^\d\d-\d\d$/.test(r)) return mkDM(y, +r.slice(0, 2), +r.slice(3));
+  const E = easterC(y);
+  if (r[0] === 'E') return addD(E, +r.slice(1));
+  if (r === 'GEO') { const d = new Date(y, 3, 23); return d <= E ? addD(E, 1) : d; }
+  if (r === 'MAR') { const d = new Date(y, 3, 25); return d <= addD(E, 1) ? addD(E, 2) : d; }
+  return null;
+}
+const isFixed = r => /^\d\d-\d\d$/.test(r);
+function nextRule(r, from) { for (let y = from.getFullYear(); y <= from.getFullYear() + 2; y++) { const d = ruleDate(r, y); if (d && d >= from) return d; } return null; }
+function nextFixed(d, m, from) { for (let y = from.getFullYear(); y <= from.getFullYear() + 1; y++) { const x = mkDM(y, m, d); if (x >= from) return x; } return null; }
+function ruleText(r) {
+  if (isFixed(r)) return `${+r.slice(3)} ${MG[+r.slice(0, 2) - 1]}`;
+  const d = nextRule(r, t0());
+  return d ? `${d.getDate()} ${MG[d.getMonth()]} ${d.getFullYear()}, κινητή` : 'κινητή';
+}
+function ruleShort(r) {
+  if (isFixed(r)) return `${+r.slice(3)} ${MS[+r.slice(0, 2) - 1]}`;
+  const d = nextRule(r, t0());
+  return d ? `${d.getDate()} ${MS[d.getMonth()]} (κινητή)` : 'κινητή';
+}
+
+function guessFirst(name, given) {
+  const toks = [given, ...String(name || '').split(/[\s\-.,()]+/)].filter(Boolean);
+  for (const t of toks) if (lookup(t).length) return t;
+  return toks[0] || '';
+}
+function ndOf(nd, first) {
+  nd = nd || {mode: 'auto'};
+  if (nd.mode === 'none') return null;
+  if (nd.mode === 'date') return nd.d && nd.m ? {id: 'custom', rule: `${pad(nd.m)}-${pad(nd.d)}`, label: 'Γιορτή'} : null;
+  if (nd.mode === 'pick') return NDI.get(nd.id) || null;
+  return lookup(first)[0] || null;
+}
+const firstOf = p => p.first || guessFirst(p.name);
+const shortName = n => { const t = String(n || '').trim().split(/\s+/); return t.length > 1 ? `${t[0]} ${t[t.length - 1][0]}.` : (t[0] || ''); };
+
+/* ========== κατάσταση ========== */
+const S = {
+  people: new Map(), view: 'upcoming', range: 30, scope: 'all', q: '', flt: 'all', lim: 80,
+  storage: 'pending', loaded: false, seen: false, slow: false,
+  settings: {calId: 'primary', calName: 'Κύριο ημερολόγιο', rem: [0], ndScope: 'all'},
+  sync: {calId: null, map: {}, last: 0}, syncLoaded: false,
+  cal: {status: 'idle', cals: []}, busy: false, calOk: false,
+  draft: null, exp: new Set(), parsed: null
+};
+let db = null, uid = null, mcp = null, dl = null, peopleCol = null, setDoc = null, syncDoc = null;
+const Q = {};
+const serial = (k, fn) => (Q[k] = (Q[k] || Promise.resolve()).then(fn, fn));
+const use = n => (window.claude && window.claude.use) ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null);
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
+function ask(text, ok = 'Ναι') {
+  return new Promise(res => {
+    $('cfT').textContent = text; $('cfOk').textContent = ok; $('cf').hidden = false; $('cfOk').focus();
+    const done = v => { $('cf').hidden = true; $('cfOk').onclick = $('cfNo').onclick = null; res(v); };
+    $('cfOk').onclick = () => done(true); $('cfNo').onclick = () => done(false);
+  });
+}
+
+/* ========== αποθήκευση ========== */
+async function put(p) {
+  p.updated = Date.now();
+  S.people.set(p.id, p);
+  if (!peopleCol) return;
+  for (let i = 0; i < 4; i++) {
+    try { await serial('p:' + p.id, () => peopleCol.doc(p.id).set(clone(p))); return; }
+    catch (e) {
+      if (['resource_exhausted', 'unavailable'].includes(e && e.code) && i < 3) { await sleep(700 * (i + 1) + Math.random() * 500); continue; }
+      throw e;
+    }
+  }
+}
+async function del(id) { S.people.delete(id); if (peopleCol) await serial('p:' + id, () => peopleCol.doc(id).delete()); }
+const saveSettings = () => setDoc && serial('set', () => setDoc.set(clone(S.settings))).catch(() => {});
+const saveSync = () => syncDoc && serial('sync', () => syncDoc.set(clone(S.sync))).catch(() => {});
+
+/* ========== γεγονότα ========== */
+function occs(from, to, scope) {
+  const out = [];
+  const add = (date, o) => { if (date && date >= from && date <= to) out.push({date, ...o}); };
+  for (const p of S.people.values()) {
+    if (scope === 'star' && !p.star) continue;
+    const nm = p.name;
+    if (p.bd && p.bd.d && p.bd.m) { const d = nextFixed(p.bd.d, p.bd.m, from); const a = p.bd.y && d ? d.getFullYear() - p.bd.y : 0; add(d, {kind: 'bd', p, who: nm, sub: a > 0 ? `Κλείνει τα ${a}` : 'Γενέθλια'}); }
+    const e = ndOf(p.nd, firstOf(p));
+    if (e) add(nextRule(e.rule, from), {kind: 'nd', p, who: nm, sub: e.label});
+    for (const v of p.ev || []) if (v.d && v.m) { const d = nextFixed(v.d, v.m, from); const a = v.y && d ? d.getFullYear() - v.y : 0; add(d, {kind: 'an', p, who: nm, sub: (v.label ? `Επέτειος ${v.label.toLowerCase()}` : 'Επέτειος') + (a > 0 ? ` · ${a} χρόνια` : '')}); }
+    for (const f of p.fam || []) {
+      if (!f.name) continue;
+      const rel = `${f.role || 'Οικογένεια'} · ${nm}`;
+      if (f.bd && f.bd.d && f.bd.m) { const d = nextFixed(f.bd.d, f.bd.m, from); const a = f.bd.y && d ? d.getFullYear() - f.bd.y : 0; add(d, {kind: 'bd', p, who: f.name, sub: rel + (a > 0 ? ` · κλείνει τα ${a}` : '')}); }
+      const fe = ndOf(f.nd, guessFirst(f.name));
+      if (fe) add(nextRule(fe.rule, from), {kind: 'nd', p, who: f.name, sub: `${rel} · ${fe.label}`});
+    }
+  }
+  return out.sort((a, b) => a.date - b.date || KORD[a.kind] - KORD[b.kind] || a.who.localeCompare(b.who, 'el'));
+}
+
+/* ========== προβολές ========== */
+function renderHero() {
+  const d = t0();
+  $('hDate').textContent = `${DAYS[d.getDay()]} ${d.getDate()} ${MG[d.getMonth()]}`;
+  const today = ND.filter(e => e.names.length && sameDay(ruleDate(e.rule, d.getFullYear()), d));
+  $('hNames').innerHTML = today.length
+    ? 'Σήμερα γιορτάζουν: ' + today.map(e => `<b>${esc(e.names.slice(0, 7).join(', '))}</b> (${esc(e.label)})`).join(' · ')
+    : 'Σήμερα δεν έχει μεγάλη γιορτή στο εορτολόγιο.';
+  const mine = occs(d, d, 'all');
+  const tom = occs(addD(d, 1), addD(d, 1), 'all').length;
+  $('hMine').innerHTML = mine.slice(0, 8).map(o => `<button class="mc" data-pid="${esc(o.p.id)}">${esc(shortName(o.who))} · ${esc(KL[o.kind].toLowerCase())}</button>`).join('')
+    + (mine.length > 8 ? `<span class="mc">+${mine.length - 8}</span>` : '')
+    + (tom ? `<span style="align-self:center;font-size:15px">Αύριο: ${tom} από τις επαφές σου</span>` : '');
+}
+
+function emptyHtml() {
+  return `<div class="empty"><h3>Ξεκίνα φέρνοντας τις επαφές σου</h3>
+  <p>Βγάλε τις επαφές από το iPhone σε αρχείο και ανέβασέ το εδώ. Μετά συμπληρώνεις γενέθλια, γιορτές, επετείους και παιδιά.</p>
+  <div class="path"><span>Επαφές</span><i>›</i><span>Λίστες</span><i>›</i><span>κράτα πατημένο «Όλες οι επαφές»</span><i>›</i><span>Εξαγωγή</span></div>
+  <div class="btns"><button class="pri" data-go="import">Εισαγωγή επαφών</button><button class="ghost" data-new="1">Πρόσθεσε μία με το χέρι</button></div></div>`;
+}
+
+function renderUp() {
+  const el = $('upList');
+  for (const b of $('rng').children) b.setAttribute('aria-pressed', String(+b.dataset.r === S.range));
+  for (const b of $('scp').children) b.setAttribute('aria-pressed', String(b.dataset.s === S.scope));
+  if (!S.seen && S.storage !== 'none') { el.innerHTML = `<p class="hint">${S.slow ? 'Τα δεδομένα αργούν να φορτώσουν. Έλεγξε τη σύνδεση στο διαδίκτυο.' : 'Φόρτωση…'}</p>`; return; }
+  if (!S.people.size) { el.innerHTML = emptyHtml(); return; }
+  const from = t0(), list = occs(from, addD(from, S.range), S.scope);
+  if (!list.length) { el.innerHTML = `<p class="empty">Τίποτα σε αυτό το διάστημα${S.scope === 'star' ? ' για τους αγαπημένους' : ''}. Συμπλήρωσε γενέθλια στις επαφές ή διάλεξε μεγαλύτερο διάστημα.</p>`; return; }
+  const groups = new Map();
+  for (const o of list) { const k = ymd(o.date); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); }
+  let h = '';
+  for (const [k, items] of groups) {
+    const d = items[0].date, diff = dayDiff(d, from);
+    const rel = diff === 0 ? 'Σήμερα' : diff === 1 ? 'Αύριο' : `Σε ${diff} μέρες`;
+    const showAll = S.exp.has(k) || items.length <= 10;
+    const vis = showAll ? items : items.slice(0, 8);
+    h += `<div class="day${diff === 0 ? ' is-today' : ''}"><div class="dcol"><div class="dnum">${d.getDate()}</div><div class="dmon">${MS[d.getMonth()]}</div><div class="dwk">${DAYS[d.getDay()].slice(0, 3)}</div></div><div><div class="rel">${rel}</div>`
+      + vis.map(o => {
+        const ph = (o.p.phones || [])[0];
+        return `<div class="it" data-pid="${esc(o.p.id)}"><span class="k ${o.kind}">${KL[o.kind]}</span><div class="who"><button class="itb" data-pid="${esc(o.p.id)}">${esc(o.who)}</button><small>${esc(o.sub)}${ph ? ` · <a class="tel" href="tel:${esc(ph.replace(/[^\d+]/g, ''))}">${esc(ph)}</a>` : ''}</small></div></div>`;
+      }).join('')
+      + (showAll ? '' : `<button class="more" data-exp="${k}">Δείξε άλλους ${items.length - 8}</button>`)
+      + '</div></div>';
+  }
+  el.innerHTML = h;
+}
+
+function contactMeta(p) {
+  const m = [];
+  if (p.bd && p.bd.d) m.push(`Γεν. ${p.bd.d} ${MS[p.bd.m - 1]}${p.bd.y ? ' ' + p.bd.y : ''}`);
+  const e = ndOf(p.nd, firstOf(p));
+  m.push(e ? `Γιορτή ${ruleShort(e.rule)}` : 'Χωρίς γιορτή');
+  const kids = (p.fam || []).filter(f => /παιδ|γιο|κόρ|κορ/i.test(f.role || '')).length;
+  if (kids) m.push(kids === 1 ? '1 παιδί' : `${kids} παιδιά`);
+  const ev = (p.ev || []).filter(v => v.d).length;
+  if (ev) m.push(ev === 1 ? '1 επέτειος' : `${ev} επέτειοι`);
+  return m.join(' · ');
+}
+function renderContacts() {
+  for (const b of $('flt').children) b.setAttribute('aria-pressed', String(b.dataset.f === S.flt));
+  const q = norm(S.q), qd = S.q.replace(/\D/g, '');
+  let arr = [...S.people.values()];
+  if (q) arr = arr.filter(p => norm(p.name).includes(q) || (qd.length > 2 && (p.phones || []).some(x => x.replace(/\D/g, '').includes(qd))));
+  if (S.flt === 'star') arr = arr.filter(p => p.star);
+  if (S.flt === 'nobd') arr = arr.filter(p => !(p.bd && p.bd.d));
+  if (S.flt === 'kids') arr = arr.filter(p => (p.fam || []).some(f => /παιδ|γιο|κόρ|κορ/i.test(f.role || '')));
+  if (S.flt === 'nond') arr = arr.filter(p => !ndOf(p.nd, firstOf(p)));
+  arr.sort((a, b) => a.name.localeCompare(b.name, 'el'));
+  $('tCount').textContent = S.people.size ? `(${S.people.size})` : '';
+  $('cInfo').textContent = !S.people.size ? '' : arr.length === S.people.size ? `${arr.length} επαφές` : `${arr.length} από ${S.people.size} επαφές`;
+  if (!S.people.size) { $('cList').innerHTML = (!S.seen && S.storage !== 'none') ? '<p class="hint">Φόρτωση…</p>' : emptyHtml(); $('cMore').hidden = true; return; }
+  $('cList').innerHTML = arr.slice(0, S.lim).map(p => `<button class="c" data-pid="${esc(p.id)}"><span><b>${p.star ? '<span class="star">★</span> ' : ''}${esc(p.name)}</b><span class="meta">${esc(contactMeta(p))}</span></span><span class="chev">›</span></button>`).join('') || '<p class="empty">Καμία επαφή δεν ταιριάζει.</p>';
+  $('cMore').hidden = arr.length <= S.lim;
+}
+
+let rT = 0;
+function renderSoon() { clearTimeout(rT); rT = setTimeout(renderAll, 60); }
+function renderAll() {
+  renderHero();
+  if (S.view === 'upcoming') renderUp();
+  if (S.view === 'contacts') renderContacts();
+  if (S.view === 'calendar') renderCal();
+  $('tCount').textContent = S.people.size ? `(${S.people.size})` : '';
+  const w = $('warn');
+  if (S.storage === 'none') { w.hidden = false; w.textContent = 'Η αποθήκευση δεν είναι διαθέσιμη σε αυτή την προβολή. Άνοιξε την εφαρμογή από το claude.ai, συνδεδεμένος στον λογαριασμό σου, για να κρατιούνται τα στοιχεία.'; }
+  else if (S.dbErr) { w.hidden = false; w.textContent = 'Δεν ήταν δυνατή η σύνδεση με την αποθήκευση. Κλείσε και άνοιξε ξανά την εφαρμογή.'; }
+  else w.hidden = true;
+  updateDot();
+}
+
+function setView(v) {
+  if (!['upcoming', 'contacts', 'import', 'calendar'].includes(v)) v = 'upcoming';
+  S.view = v;
+  for (const s of ['upcoming', 'contacts', 'import', 'calendar']) $('v-' + s).hidden = s !== v;
+  for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t.dataset.v === v));
+  renderAll();
+}
+
+/* ========== επεξεργασία επαφής ========== */
+const optsDay = sel => '<option value="">Μέρα</option>' + Array.from({length: 31}, (_, i) => `<option value="${i + 1}"${sel === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('');
+const optsMon = sel => '<option value="">Μήνας</option>' + MN.map((m, i) => `<option value="${i + 1}"${sel === i + 1 ? ' selected' : ''}>${m}</option>`).join('');
+function dmyHtml(pre, v, year = true) {
+  v = v || {};
+  return `<select id="${pre}-d" aria-label="Μέρα">${optsDay(v.d)}</select><select id="${pre}-m" aria-label="Μήνας">${optsMon(v.m)}</select>` + (year ? `<input id="${pre}-y" inputmode="numeric" placeholder="Έτος" aria-label="Έτος (προαιρετικό)" value="${v.y ? esc(v.y) : ''}">` : '');
+}
+function readDMY(pre) {
+  const d = +($(pre + '-d') || {}).value || null, m = +($(pre + '-m') || {}).value || null;
+  const yEl = $(pre + '-y'); let y = yEl ? parseInt(yEl.value, 10) : NaN;
+  if (!(y > 1900 && y < 2200)) y = null;
+  return d && m ? {d, m, y} : null;
+}
+function ndOptions(name, nd) {
+  nd = nd || {mode: 'auto'};
+  const first = guessFirst(name);
+  const found = lookup(first);
+  const cur = nd.mode === 'pick' ? 'pick:' + nd.id : nd.mode;
+  let h = `<option value="auto">${found[0] ? `Αυτόματα: ${esc(ruleText(found[0].rule))} · ${esc(found[0].label)}` : 'Αυτόματα: δεν βρέθηκε στο εορτολόγιο'}</option>`;
+  const extra = found.slice(1);
+  if (nd.mode === 'pick' && NDI.get(nd.id) && !extra.includes(NDI.get(nd.id)) && found[0] !== NDI.get(nd.id) && nd.id !== 'all') extra.push(NDI.get(nd.id));
+  for (const e of extra) h += `<option value="pick:${e.id}">${esc(ruleText(e.rule))} · ${esc(e.label)}</option>`;
+  if (nd.mode === 'pick' && found[0] && nd.id === found[0].id) h += `<option value="pick:${found[0].id}">${esc(ruleText(found[0].rule))} · ${esc(found[0].label)}</option>`;
+  h += `<option value="pick:all">Αγίων Πάντων (${esc(ruleText('E+56'))})</option><option value="date">Άλλη ημερομηνία…</option><option value="none">Δεν γιορτάζει</option>`;
+  return {h, cur};
+}
+function fillNd(selId, ddId, name, nd) {
+  const {h, cur} = ndOptions(name, nd);
+  const s = $(selId); s.innerHTML = h; s.value = cur; if (s.value !== cur) s.value = 'auto';
+  const dd = $(ddId); dd.hidden = s.value !== 'date';
+  if (!dd.innerHTML) dd.innerHTML = dmyHtml(ddId, nd && nd.mode === 'date' ? nd : null, false);
+}
+function readNd(selId, ddId) {
+  const v = $(selId).value;
+  if (v === 'date') { const x = readDMY(ddId); return {mode: 'date', d: x ? x.d : null, m: x ? x.m : null}; }
+  if (v.startsWith('pick:')) return {mode: 'pick', id: v.slice(5)};
+  return {mode: v};
+}
+function ageText(bd) {
+  if (!bd || !bd.y) return '';
+  const t = t0(); let a = t.getFullYear() - bd.y;
+  if (t < mkDM(t.getFullYear(), bd.m, bd.d)) a--;
+  return a >= 0 ? `Ηλικία σήμερα: ${a}` : '';
+}
+function renderEv() {
+  $('e-ev').innerHTML = S.draft.ev.map((v, i) => `<div class="fr"><label>Τι γιορτάζουμε <input id="v${i}-l" list="evLabels" value="${esc(v.label || '')}" placeholder="π.χ. Γάμου"></label><div class="dmy">${dmyHtml('v' + i, v)}</div><button type="button" class="rm" data-rmev="${i}">Αφαίρεση</button></div>`).join('');
+}
+function renderFam() {
+  $('e-fam').innerHTML = S.draft.fam.map((f, i) => `<div class="fr"><div class="two"><label>Σχέση <input id="f${i}-r" list="roles" value="${esc(f.role || '')}" placeholder="π.χ. Παιδί"></label><label>Όνομα <input id="f${i}-n" value="${esc(f.name || '')}"></label></div>
+    <label>Ημερομηνία γέννησης</label><div class="dmy">${dmyHtml('f' + i, f.bd)}</div><p class="hint" id="f${i}-age">${esc(ageText(f.bd))}</p>
+    <label>Γιορτή</label><select id="f${i}-nd" class="sel-nd"></select><div class="dm" id="f${i}-ndd" hidden></div>
+    <button type="button" class="rm" data-rmfam="${i}">Αφαίρεση</button></div>`).join('');
+  S.draft.fam.forEach((f, i) => fillNd(`f${i}-nd`, `f${i}-ndd`, f.name, f.nd));
+}
+function readDraft() {
+  const d = S.draft; if (!d) return;
+  d.name = $('e-name').value.trim();
+  d.star = $('e-star').checked;
+  d.phones = $('e-phone').value.split(/[,;\/]/).map(s => s.trim()).filter(Boolean);
+  d.bd = readDMY('e-bd');
+  d.nd = readNd('e-nd', 'e-ndd');
+  d.notes = $('e-notes').value;
+  d.cal = $('e-cal').checked;
+  d.ev = d.ev.map((v, i) => ({id: v.id, label: $(`v${i}-l`).value.trim(), ...(readDMY('v' + i) || {d: null, m: null, y: null})}));
+  d.fam = d.fam.map((f, i) => ({id: f.id, role: $(`f${i}-r`).value.trim(), name: $(`f${i}-n`).value.trim(), bd: readDMY('f' + i), nd: readNd(`f${i}-nd`, `f${i}-ndd`)}));
+}
+function ndHint() {
+  const e = ndOf(S.draft.nd, guessFirst(S.draft.name));
+  $('e-ndh').textContent = e ? `Επόμενη γιορτή: ${(() => { const d = nextRule(e.rule, t0()); return d ? `${DAYS[d.getDay()]} ${d.getDate()} ${MG[d.getMonth()]} ${d.getFullYear()}` : ''; })()}` : (S.draft.nd.mode === 'auto' ? 'Δεν βρήκα το όνομα στο εορτολόγιο. Πολλά ονόματα χωρίς άγιο γιορτάζουν των Αγίων Πάντων.' : '');
+  $('e-age').textContent = ageText(S.draft.bd);
+}
+function openEditor(pid, draft) {
+  const p = draft || (pid && S.people.get(pid) ? clone(S.people.get(pid)) : {id: rid(), name: '', phones: [], star: false, bd: null, nd: {mode: 'auto'}, ev: [], fam: [], notes: '', cal: true, src: 'manual', created: Date.now(), isNew: true});
+  p.ev = p.ev || []; p.fam = p.fam || []; p.phones = p.phones || []; p.nd = p.nd || {mode: 'auto'};
+  S.draft = p;
+  $('edT').textContent = p.isNew ? 'Νέα επαφή' : 'Επαφή';
+  $('e-name').value = p.name || '';
+  $('e-star').checked = !!p.star;
+  $('e-phone').value = (p.phones || []).join(', ');
+  $('e-bd').innerHTML = dmyHtml('e-bd', p.bd);
+  $('e-ndd').innerHTML = '';
+  fillNd('e-nd', 'e-ndd', p.name, p.nd);
+  $('e-notes').value = p.notes || '';
+  $('e-cal').checked = p.cal !== false;
+  $('edDel').hidden = !!p.isNew;
+  renderEv(); renderFam(); ndHint();
+  $('ed').hidden = false;
+  $('ed').firstElementChild.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  if (p.isNew) setTimeout(() => $('e-name').focus(), 50);
+}
+function closeEditor() { S.draft = null; $('ed').hidden = true; document.body.style.overflow = ''; }
+async function saveEditor() {
+  readDraft();
+  const d = S.draft;
+  if (!d.name) { toast('Γράψε ένα όνομα'); $('e-name').focus(); return; }
+  const old = S.people.get(d.id);
+  const p = clone(d); delete p.isNew;
+  if (!old || old.name !== p.name || !p.first) p.first = guessFirst(p.name, old && old.name === p.name ? old.first : '');
+  p.ev = p.ev.filter(v => v.d && v.m);
+  p.fam = p.fam.filter(f => f.name);
+  closeEditor();
+  try { await put(p); toast('Αποθηκεύτηκε'); afterChange(); }
+  catch (e) { toast(e && e.code === 'quota_exceeded' ? 'Ο χώρος αποθήκευσης γέμισε' : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); }
+  renderAll();
+}
+
+/* ========== vCard ========== */
+function splitEsc(v, ch) { const out = []; let cur = ''; for (let i = 0; i < v.length; i++) { const c = v[i]; if (c === '\\' && i + 1 < v.length) { cur += c + v[i + 1]; i++; continue; } if (c === ch) { out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out; }
+const unesc = v => String(v || '').replace(/\\n/gi, '\n').replace(/\\([,;:\\])/g, '$1').trim();
+function decQP(p) {
+  let v = p.val;
+  const enc = (p.params.ENCODING || '').toUpperCase();
+  if (enc === 'QUOTED-PRINTABLE' || p.params['QUOTED-PRINTABLE']) {
+    const bytes = [];
+    for (let i = 0; i < v.length; i++) {
+      if (v[i] === '=' && /^[0-9A-F]{2}$/i.test(v.substr(i + 1, 2))) { bytes.push(parseInt(v.substr(i + 1, 2), 16)); i += 2; }
+      else bytes.push(v.charCodeAt(i) & 255);
+    }
+    try { v = new TextDecoder(p.params.CHARSET || 'utf-8').decode(new Uint8Array(bytes)); } catch { v = new TextDecoder().decode(new Uint8Array(bytes)); }
+  }
+  return v;
+}
+function parseDate(v, params) {
+  v = String(v || '').trim(); let m, y = null, mo, d;
+  if ((m = v.match(/^(\d{4})-?(\d{2})-?(\d{2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = v.match(/^--(\d{2})-?(\d{2})/))) { mo = +m[1]; d = +m[2]; }
+  else return null;
+  if ((params && params['X-APPLE-OMIT-YEAR']) || y < 1900) y = null;
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? {d, m: mo, y} : null;
+}
+const ROLE = {child: 'Παιδί', son: 'Παιδί', daughter: 'Παιδί', spouse: 'Σύζυγος', husband: 'Σύζυγος', wife: 'Σύζυγος', partner: 'Σύντροφος', mother: 'Γονιός', father: 'Γονιός', parent: 'Γονιός', brother: 'Αδέλφι', sister: 'Αδέλφι', sibling: 'Αδέλφι', friend: 'Φίλος', other: 'Άλλο'};
+const appleLabel = l => String(l || '').replace(/^_\$!<|>!\$_$/g, '');
+function parseVcf(text) {
+  text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const raw = text.split('\n'), lines = [];
+  for (let i = 0; i < raw.length; i++) {
+    let l = raw[i];
+    if (/^[ \t]/.test(l) && lines.length) { lines[lines.length - 1] += l.slice(1); continue; }
+    if (/QUOTED-PRINTABLE/i.test(l.split(':')[0])) while (l.endsWith('=') && i + 1 < raw.length) l = l.slice(0, -1) + raw[++i];
+    lines.push(l);
+  }
+  const cards = []; let cur = null;
+  for (const l of lines) {
+    if (/^BEGIN:VCARD/i.test(l)) { cur = []; continue; }
+    if (/^END:VCARD/i.test(l)) { if (cur) cards.push(cur); cur = null; continue; }
+    if (!cur) continue;
+    const i = l.indexOf(':'); if (i < 0) continue;
+    const parts = l.slice(0, i).split(';'); let name = parts[0], group = '';
+    const dot = name.indexOf('.'); if (dot >= 0) { group = name.slice(0, dot).toLowerCase(); name = name.slice(dot + 1); }
+    const params = {};
+    for (const p of parts.slice(1)) { const j = p.indexOf('='); if (j < 0) params[p.toUpperCase()] = p.toUpperCase(); else params[p.slice(0, j).toUpperCase()] = p.slice(j + 1); }
+    cur.push({name: name.toUpperCase(), group, params, val: l.slice(i + 1)});
+  }
+  return cards.map(card => {
+    const get = n => card.filter(p => p.name === n);
+    const one = n => { const p = get(n)[0]; return p ? decQP(p) : ''; };
+    const fn = unesc(one('FN'));
+    let last = '', given = '';
+    const nP = get('N')[0];
+    if (nP) { const a = splitEsc(decQP(nP), ';').map(unesc); last = a[0] || ''; given = a[1] || ''; }
+    const org = unesc(splitEsc(one('ORG'), ';')[0] || '');
+    const phones = get('TEL').map(p => unesc(decQP(p))).filter(Boolean);
+    const emails = get('EMAIL').map(p => unesc(decQP(p))).filter(Boolean);
+    let name = fn || [given, last].filter(Boolean).join(' ') || org || phones[0] || emails[0] || '';
+    if (!name) return null;
+    const bdP = get('BDAY')[0];
+    const bd = bdP ? parseDate(decQP(bdP), bdP.params) : null;
+    const labels = {}; for (const p of get('X-ABLABEL')) labels[p.group] = unesc(decQP(p));
+    const ev = [];
+    for (const p of [...get('X-ABDATE'), ...get('ANNIVERSARY')]) {
+      const d = parseDate(decQP(p), p.params); if (!d) continue;
+      let lab = appleLabel(labels[p.group] || (p.name === 'ANNIVERSARY' ? 'Anniversary' : ''));
+      lab = /anniversary/i.test(lab) ? '' : /^other$/i.test(lab) ? '' : lab;
+      ev.push({id: rid(), label: lab, ...d});
+    }
+    const fam = [];
+    for (const p of get('X-ABRELATEDNAMES')) {
+      const nm = unesc(decQP(p)); if (!nm) continue;
+      const lab = appleLabel(labels[p.group] || '');
+      fam.push({id: rid(), role: ROLE[lab.toLowerCase()] || lab || 'Άλλο', name: nm, bd: null, nd: {mode: 'auto'}});
+    }
+    return {name, given, phones, emails, bd, ev, fam, note: unesc(one('NOTE'))};
+  }).filter(Boolean);
+}
+const phKey = s => { const d = String(s || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(-10) : ''; };
+function planImport(cards) {
+  const byPh = new Map(), byName = new Map();
+  for (const p of S.people.values()) { for (const x of p.phones || []) { const k = phKey(x); if (k) byPh.set(k, p.id); } byName.set(norm(p.name), p.id); }
+  const out = [];
+  for (const c of cards) {
+    let id = null;
+    for (const x of c.phones) { const k = phKey(x); if (k && byPh.has(k)) { id = byPh.get(k); break; } }
+    if (!id) id = byName.get(norm(c.name)) || null;
+    const dated = !!(c.bd || c.ev.length || c.fam.length);
+    if (id) {
+      const p = clone(S.people.get(id)); let ch = false;
+      for (const x of c.phones) if (!(p.phones || []).some(y => phKey(y) === phKey(x))) { p.phones = [...(p.phones || []), x]; ch = true; }
+      if (!(p.bd && p.bd.d) && c.bd) { p.bd = c.bd; ch = true; }
+      if (p.bd && c.bd && !p.bd.y && c.bd.y && p.bd.d === c.bd.d && p.bd.m === c.bd.m) { p.bd.y = c.bd.y; ch = true; }
+      for (const v of c.ev) if (!(p.ev || []).some(x => x.d === v.d && x.m === v.m)) { p.ev = [...(p.ev || []), v]; ch = true; }
+      for (const f of c.fam) if (!(p.fam || []).some(x => norm(x.name) === norm(f.name))) { p.fam = [...(p.fam || []), f]; ch = true; }
+      out.push({type: ch ? 'upd' : 'same', p, dated});
+    } else {
+      const p = {id: rid(), name: c.name, first: guessFirst(c.name, c.given), phones: c.phones.slice(0, 5), email: c.emails[0] || '', star: false, bd: c.bd, nd: {mode: 'auto'}, ev: c.ev, fam: c.fam, notes: c.note || '', cal: true, src: 'vcf', created: Date.now()};
+      out.push({type: 'new', p, dated});
+      for (const x of p.phones) { const k = phKey(x); if (k) byPh.set(k, p.id); }
+      byName.set(norm(p.name), p.id);
+    }
+  }
+  return out;
+}
+function showPlan() {
+  const pl = S.parsed; if (!pl) return;
+  const only = $('onlyDated').checked;
+  const sel = pl.filter(x => x.type !== 'same' && (!only || x.dated));
+  const n = pl.filter(x => x.type === 'new').length, u = pl.filter(x => x.type === 'upd').length;
+  const withBd = pl.filter(x => x.p.bd && x.p.bd.d).length, withNd = pl.filter(x => ndOf(x.p.nd, firstOf(x.p))).length;
+  $('impStats').innerHTML = [[pl.length, 'επαφές στο αρχείο'], [n, 'καινούργιες'], [u, 'θα ενημερωθούν'], [withBd, 'έχουν γενέθλια'], [withNd, 'βρέθηκε γιορτή']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
+  $('doImp').textContent = sel.length ? `Εισαγωγή ${sel.length} επαφών` : 'Δεν υπάρχει κάτι καινούργιο';
+  $('doImp').disabled = !sel.length;
+}
+async function runPool(items, n, fn, prog) {
+  let i = 0, done = 0; const errs = [];
+  await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => {
+    while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { errs.push(e); if (e && e.code === 'quota_exceeded') { i = items.length; } } prog(++done); }
+  }));
+  return errs;
+}
+
+/* ========== ημερολόγιο ========== */
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+function desiredEvents() {
+  const from = t0(), Y = from.getFullYear();
+  const groups = new Map();
+  const add = (kind, rule, y, item) => {
+    let key, d, m;
+    if (isFixed(rule)) { key = `${kind}:${rule}`; m = +rule.slice(0, 2); d = +rule.slice(3); y = null; }
+    else { const dt = ruleDate(rule, y); if (!dt || dt < from) return; key = `${kind}:${ymd(dt)}`; d = dt.getDate(); m = dt.getMonth() + 1; y = dt.getFullYear(); }
+    if (!groups.has(key)) groups.set(key, {key, kind, d, m, y, items: [], labels: new Set()});
+    const g = groups.get(key); g.items.push(item); if (item.label) g.labels.add(item.label);
+  };
+  const mdRule = (d, m) => `${pad(m)}-${pad(d)}`;
+  for (const p of S.people.values()) {
+    if (p.cal === false) continue;
+    const ndOk = S.settings.ndScope !== 'star' || p.star;
+    const ph = (p.phones || [])[0] ? `, τηλ. ${p.phones[0]}` : '';
+    if (p.bd && p.bd.d && p.bd.m) add('bd', mdRule(p.bd.d, p.bd.m), Y, {s: shortName(p.name), l: `${p.name}${p.bd.y ? ` (γεν. ${p.bd.y})` : ''}${ph}`});
+    const e = ndOk && ndOf(p.nd, firstOf(p));
+    if (e) for (const y of [Y, Y + 1]) { add('nd', e.rule, y, {s: shortName(p.name), l: `${p.name}${ph}`, label: e.label}); if (isFixed(e.rule)) break; }
+    for (const v of p.ev || []) if (v.d && v.m) add('an', mdRule(v.d, v.m), Y, {s: `${shortName(p.name)}${v.label ? ` (${v.label.toLowerCase()})` : ''}`, l: `${p.name}: επέτειος ${v.label ? v.label.toLowerCase() : ''}${v.y ? ` από το ${v.y}` : ''}${ph}`});
+    for (const f of p.fam || []) {
+      if (!f.name) continue;
+      const rel = `${(f.role || 'οικογένεια').toLowerCase()}, ${p.name}`;
+      if (f.bd && f.bd.d && f.bd.m) add('bd', mdRule(f.bd.d, f.bd.m), Y, {s: `${f.name} (${shortName(p.name)})`, l: `${f.name} (${rel})${f.bd.y ? `, γεν. ${f.bd.y}` : ''}${ph}`});
+      const fe = ndOk && ndOf(f.nd, guessFirst(f.name));
+      if (fe) for (const y of [Y, Y + 1]) { add('nd', fe.rule, y, {s: `${f.name} (${shortName(p.name)})`, l: `${f.name} (${rel})${ph}`, label: fe.label}); if (isFixed(fe.rule)) break; }
+    }
+  }
+  const out = [];
+  for (const g of groups.values()) {
+    g.items.sort((a, b) => a.s.localeCompare(b.s, 'el'));
+    const uniq = []; const seen = new Set(); for (const it of g.items) { if (seen.has(it.l)) continue; seen.add(it.l); uniq.push(it); }
+    const names = uniq.map(i => i.s), n = names.length;
+    const list = names.slice(0, 3).join(', ') + (n > 3 ? ` +${n - 3}` : '');
+    const summary = g.kind === 'bd' ? `Γενέθλια: ${list}` : g.kind === 'nd' ? `${n > 1 ? 'Γιορτάζουν' : 'Γιορτάζει'}: ${list}` : `${n > 1 ? 'Επέτειοι' : 'Επέτειος'}: ${list}`;
+    const head = g.kind === 'nd' && g.labels.size ? [...g.labels].join(', ') + '\n\n' : '';
+    const description = head + uniq.map(i => '• ' + i.l).join('\n') + '\n\nΓιορτές & Γενέθλια · by Claude';
+    const rrule = g.y ? null : (g.m === 2 && g.d === 29 ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY');
+    const sy = g.y || Y, sd = mkDM(sy, g.m, g.d);
+    out.push({key: g.key, kind: g.kind, summary, description, rrule, date: ymd(sd), movable: !!g.y});
+  }
+  return out;
+}
+const remList = () => (S.settings.rem || []).slice().sort((a, b) => a - b);
+const sigOf = (e, rem) => hash([e.summary, e.description, e.rrule || '', rem.join(','), e.movable ? e.date : ''].join('|'));
+function calPlan() {
+  const want = desiredEvents(), rem = remList(), cal = S.settings.calId || 'primary';
+  const map = S.sync.map || {}, switched = S.sync.calId && S.sync.calId !== cal && Object.keys(map).length;
+  const today = ymd(t0()), wantK = new Set(want.map(e => e.key));
+  const ops = [];
+  for (const [k, v] of Object.entries(map)) {
+    if (!switched && wantK.has(k)) continue;
+    if (!switched && v.date && v.movable && v.date < today) continue;
+    ops.push({op: 'del', k, v, cal: S.sync.calId || cal});
+  }
+  for (const e of want) {
+    const sig = sigOf(e, rem), cur = switched ? null : map[e.key];
+    if (!cur) ops.push({op: 'add', k: e.key, e, sig});
+    else if (cur.sig !== sig) ops.push({op: cur.id ? 'upd' : 'add', k: e.key, e, sig, v: cur});
+  }
+  return {want, ops, switched};
+}
+const AUTHZ = {
+  needs_reauth: 'Χρειάζεται ξανά σύνδεση με το Google Calendar: claude.ai › Ρυθμίσεις › Connectors.',
+  server_not_connected: 'Το Google Calendar δεν είναι συνδεδεμένο. Σύνδεσέ το στο claude.ai › Ρυθμίσεις › Connectors και δοκίμασε ξανά.',
+  selection_required: 'Διάλεξε ποιο Google Calendar θα χρησιμοποιηθεί, όταν σε ρωτήσει το Claude.',
+  server_not_found: 'Το Google Calendar δεν βρέθηκε. Έλεγξε τη σύνδεση στο claude.ai › Ρυθμίσεις › Connectors.',
+  not_in_manifest: 'Δεν δόθηκε άδεια στην εφαρμογή να χρησιμοποιήσει το Google Calendar.',
+  consent_required: 'Δεν δόθηκε άδεια στην εφαρμογή να χρησιμοποιήσει το Google Calendar.',
+  blocked_by_policy: 'Αυτή η λειτουργία του Google Calendar δεν είναι διαθέσιμη εδώ.',
+  approval_required: 'Χρειάζεται έγκριση. Πάτα ξανά το κουμπί και επίτρεψε την ενέργεια.',
+  not_granted: 'Η σύνδεση με εργαλεία δεν είναι διαθέσιμη σε αυτή την προβολή.',
+  capability_disabled: 'Η σύνδεση με εργαλεία δεν είναι διαθέσιμη σε αυτή την προβολή.',
+  capability_removed: 'Η σύνδεση με εργαλεία δεν είναι διαθέσιμη σε αυτή την προβολή.',
+  held_export: 'Το Google Calendar δεν είναι διαθέσιμο σε αυτή την προβολή.'
+};
+const errText = e => (e && e.code === 'held_export' && e.message) ? e.message : (e && AUTHZ[e.code]) || `Κάτι πήγε στραβά με το Google Calendar${e && e.code ? ` (${e.code})` : ''}.`;
+async function call(tool, input) {
+  try { return await mcp.callTool('Google Calendar', tool, input, {cache: false}); }
+  catch (e) {
+    if (e && (e.retryable || e.code === 'rate_limited')) { await sleep(Math.min(e.retryAfterMs || 2000, 60000) + Math.random() * 500); return await mcp.callTool('Google Calendar', tool, input, {cache: false}); }
+    throw e;
+  }
+}
+function evId(res) {
+  const pick = (o, n = 0) => { if (!o || typeof o !== 'object' || n > 3) return null; for (const k of ['id', 'eventId']) if (typeof o[k] === 'string' && o[k]) return o[k]; for (const k of ['event', 'data', 'result', 'created']) { const x = pick(o[k], n + 1); if (x) return x; } return null; };
+  const p = res && res.payload; const id = pick(p); if (id) return id;
+  const txt = [typeof p === 'string' ? p : '', ...((res && res.content) || []).map(c => c.text || '')].join('\n');
+  const m = txt.match(/"id"\s*:\s*"([^"]+)"/) || txt.match(/event\s*id\W+([A-Za-z0-9_]+)/i);
+  return m ? m[1] : null;
+}
+function parseCals(res) {
+  const p = res && res.payload;
+  let arr = Array.isArray(p) ? p : (p && (p.calendars || p.items || p.calendarList || p.data)) || [];
+  if (!Array.isArray(arr)) arr = [];
+  return arr.map(c => ({id: String(c.id || c.calendarId || ''), name: String(c.summaryOverride || c.summary || c.name || c.displayName || c.id || ''), primary: !!c.primary, role: String(c.accessRole || c.role || '')}))
+    .filter(c => c.id && (!c.role || /owner|writer/i.test(c.role)));
+}
+const calArg = c => (!c || c === 'primary') ? {} : {calendarId: c};
+async function connectCal() {
+  if (!mcp) return;
+  S.cal.status = 'connecting'; $('calMsg').className = 'msg'; $('calMsg').textContent = 'Σύνδεση…'; $('calConn').disabled = true;
+  try {
+    const res = await call('list_calendars', {pageSize: 250});
+    S.cal.cals = parseCals(res); S.cal.status = 'ready'; $('calMsg').textContent = '';
+  } catch (e) { S.cal.status = 'error'; $('calMsg').className = 'msg bad'; $('calMsg').textContent = errText(e); }
+  $('calConn').disabled = false;
+  renderCal();
+}
+async function runSync(quiet) {
+  if (S.busy || !mcp) return;
+  if (syncDoc && !S.syncLoaded) { $('calMsg').className = 'msg bad'; $('calMsg').textContent = 'Περίμενε λίγο να φορτώσουν τα στοιχεία και ξαναδοκίμασε.'; return; }
+  const {ops, want} = calPlan();
+  if (!ops.length) { if (!quiet) { $('calMsg').className = 'msg'; $('calMsg').textContent = 'Όλα είναι ήδη ενημερωμένα στο ημερολόγιο.'; } return; }
+  S.busy = true; renderCal();
+  const cal = S.settings.calId || 'primary', rem = remList();
+  const map = {...(S.sync.map || {})};
+  const remArr = rem.map(m => ({method: 'popup', minutes: m}));
+  let done = 0, made = 0, upd = 0, gone = 0, fail = 0, noId = 0, stop = null;
+  const prog = () => { $('calProg').hidden = false; $('calBar').style.width = Math.round(done / ops.length * 100) + '%'; $('calTxt').textContent = `${done} από ${ops.length} αλλαγές`; };
+  const createIt = async (o) => {
+    const e = o.e;
+    const input = {...calArg(cal), summary: e.summary, description: e.description, startTime: `${e.date}T09:00:00`, endTime: `${e.date}T09:15:00`, availability: 'AVAILABILITY_FREE', useDefaultReminders: false};
+    if (remArr.length) input.overrideReminders = remArr;
+    if (e.rrule) input.recurrenceData = [e.rrule];
+    const res = await call('create_event', input);
+    const id = evId(res); if (!id) noId++;
+    map[o.k] = {id, sig: o.sig, date: e.date, movable: e.movable}; made++;
+  };
+  prog();
+  for (const o of ops) {
+    if (stop) break;
+    try {
+      if (o.op === 'del') {
+        if (o.v.id) { try { await call('delete_event', {...calArg(o.cal), eventId: o.v.id}); } catch (e) { if (!(e && e.code === 'tool_error')) throw e; } }
+        delete map[o.k]; gone++;
+      } else if (o.op === 'upd') {
+        try {
+          const input = {...calArg(cal), eventId: o.v.id, summary: o.e.summary, description: o.e.description, useDefaultReminders: false};
+          if (remArr.length) input.overrideReminders = remArr;
+          await call('update_event', input);
+          map[o.k] = {...o.v, sig: o.sig}; upd++;
+        } catch (e) { if (e && e.code === 'tool_error') await createIt(o); else throw e; }
+      } else await createIt(o);
+    } catch (e) {
+      if (e && (AUTHZ[e.code] || e.code === 'held_export')) stop = e; else fail++;
+    }
+    done++; prog();
+    if (done % 10 === 0) { S.sync = {calId: cal, map: {...map}, last: S.sync.last}; saveSync(); }
+  }
+  S.sync = {calId: cal, map, last: stop ? S.sync.last : Date.now()};
+  await saveSync();
+  S.busy = false;
+  if (!stop && !fail) S.calOk = true;
+  $('calProg').hidden = true;
+  const parts = [];
+  if (made) parts.push(`${made} νέα`); if (upd) parts.push(`${upd} ενημερώθηκαν`); if (gone) parts.push(`${gone} αφαιρέθηκαν`);
+  $('calMsg').className = 'msg' + (stop || fail ? ' bad' : '');
+  $('calMsg').textContent = stop ? errText(stop) : (parts.length ? `Έτοιμο: ${parts.join(', ')}.` : 'Έτοιμο.') + (fail ? ` ${fail} δεν πέρασαν, πάτα ξανά Συγχρονισμός.` : '') + (noId ? ` Σε ${noId} γεγονότα δεν βρήκα αναγνωριστικό, οπότε δεν θα μπορώ να τα αλλάξω αργότερα.` : '');
+  if (quiet && !stop && !fail) toast('Το ημερολόγιο ενημερώθηκε');
+  renderCal(); updateDot();
+}
+async function wipeCal() {
+  const keys = Object.keys(S.sync.map || {});
+  if (!keys.length || !mcp) return;
+  if (!(await ask(`Να αφαιρεθούν ${keys.length} γεγονότα που έβαλε η εφαρμογή στο Google Calendar; Οι επαφές σου μένουν όπως είναι.`, 'Αφαίρεση'))) return;
+  S.busy = true; renderCal();
+  const map = {...S.sync.map}; let done = 0, stop = null;
+  for (const k of keys) {
+    if (stop) break;
+    const v = map[k];
+    try { if (v.id) await call('delete_event', {...calArg(S.sync.calId), eventId: v.id}); delete map[k]; }
+    catch (e) { if (e && e.code === 'tool_error') delete map[k]; else if (e && AUTHZ[e.code]) stop = e; }
+    done++; $('calProg').hidden = false; $('calBar').style.width = Math.round(done / keys.length * 100) + '%'; $('calTxt').textContent = `${done} από ${keys.length}`;
+  }
+  S.sync = {calId: Object.keys(map).length ? S.sync.calId : null, map, last: S.sync.last};
+  await saveSync();
+  S.busy = false; $('calProg').hidden = true;
+  $('calMsg').className = 'msg' + (stop ? ' bad' : ''); $('calMsg').textContent = stop ? errText(stop) : 'Αφαιρέθηκαν από το ημερολόγιο.';
+  renderCal(); updateDot();
+}
+function renderCal() {
+  if (S.view !== 'calendar') return;
+  $('calNo').hidden = !!mcp || S.mcpPending;
+  $('calBox').hidden = !mcp;
+  $('icsCard').hidden = !dl;
+  if (!mcp) return;
+  const ready = S.cal.status === 'ready';
+  $('calConn').hidden = ready;
+  $('calSet').hidden = !ready;
+  $('calWipeRow').hidden = !Object.keys(S.sync.map || {}).length || S.busy;
+  if (!ready) return;
+  const cals = S.cal.cals.slice();
+  if (!cals.some(c => c.id === S.settings.calId) && S.settings.calId && S.settings.calId !== 'primary') cals.push({id: S.settings.calId, name: S.settings.calName || S.settings.calId});
+  $('calSel').innerHTML = '<option value="primary">Κύριο ημερολόγιο</option>' + cals.filter(c => !c.primary).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('calSel').value = S.settings.calId || 'primary';
+  for (const id of ['r0', 'r1', 'r2']) $(id).checked = (S.settings.rem || []).includes(+$(id).dataset.min);
+  $('ndScope').value = S.settings.ndScope || 'all';
+  const {want, ops, switched} = calPlan();
+  const c = {bd: 0, nd: 0, an: 0}; for (const e of want) c[e.kind]++;
+  const a = ops.filter(o => o.op === 'add').length, u = ops.filter(o => o.op === 'upd').length, d = ops.filter(o => o.op === 'del').length;
+  $('calPlan').textContent = !want.length ? 'Δεν υπάρχει ακόμη κάτι για το ημερολόγιο. Συμπλήρωσε γενέθλια ή γιορτές στις επαφές.'
+    : `Στο ημερολόγιο: ${c.bd} μέρες με γενέθλια, ${c.nd} με γιορτές, ${c.an} με επετείους. ` + (ops.length ? `Εκκρεμούν ${[a && `${a} νέα`, u && `${u} ενημερώσεις`, d && `${d} αφαιρέσεις`].filter(Boolean).join(', ')}${switched ? ' (άλλαξες ημερολόγιο)' : ''}.` : 'Όλα είναι ενημερωμένα.');
+  $('calSync').disabled = S.busy || !ops.length;
+  $('calSync').textContent = S.busy ? 'Συγχρονισμός…' : 'Συγχρονισμός τώρα';
+  $('calLast').textContent = S.sync.last ? `Τελευταίος συγχρονισμός: ${new Date(S.sync.last).toLocaleString('el-GR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}` : '';
+}
+let dotT = 0;
+function updateDot() {
+  clearTimeout(dotT);
+  dotT = setTimeout(() => { $('tDot').hidden = !(S.syncLoaded && Object.keys(S.sync.map || {}).length && calPlan().ops.length); }, 300);
+}
+let autoT = 0;
+function afterChange() {
+  updateDot();
+  if (S.calOk && mcp) { clearTimeout(autoT); autoT = setTimeout(() => runSync(true), 2500); }
+}
+
+/* ========== αρχείο .ics ========== */
+function buildIcs() {
+  const ev = desiredEvents(), rem = remList();
+  const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const enc = new TextEncoder();
+  const fold = l => { let out = '', cur = ''; for (const ch of l) { if (enc.encode(cur + ch).length > 73) { out += cur + '\r\n '; cur = ''; } cur += ch; } return out + cur; };
+  const trig = m => { const off = 540 - m; const a = Math.abs(off), d = Math.floor(a / 1440), h = Math.floor(a % 1440 / 60), mi = a % 60; return `${off < 0 ? '-' : ''}P${d ? d + 'D' : ''}T${h}H${mi ? mi + 'M' : ''}`; };
+  const now = new Date(), st = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Giortes kai Genethlia by Claude//EL', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Γιορτές & Γενέθλια'];
+  for (const e of ev) {
+    const [y, m, d] = e.date.split('-').map(Number), s = e.date.replace(/-/g, ''), en = ymd(addD(new Date(y, m - 1, d), 1)).replace(/-/g, '');
+    L.push('BEGIN:VEVENT', `UID:${e.key.replace(/[^A-Za-z0-9]/g, '')}@giortes.claude`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${s}`, `DTEND;VALUE=DATE:${en}`);
+    if (e.rrule) L.push(e.rrule);
+    L.push(`SUMMARY:${icsEsc(e.summary)}`, `DESCRIPTION:${icsEsc(e.description)}`, 'TRANSP:TRANSPARENT');
+    for (const mm of rem) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(e.summary)}`, `TRIGGER:${trig(mm)}`, 'END:VALARM');
+    L.push('END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return {text: L.map(fold).join('\r\n') + '\r\n', n: ev.length};
+}
+
+/* ========== συμβάντα ========== */
+document.addEventListener('click', async ev => {
+  if (ev.target.closest('a')) return;
+  const t = ev.target.closest('button,[data-pid]');
+  if (!t) return;
+  if (t.classList.contains('tab')) { location.hash = t.dataset.v; setView(t.dataset.v); return; }
+  if (t.dataset.go) { location.hash = t.dataset.go; setView(t.dataset.go); return; }
+  if (t.dataset.new) { openEditor(null); return; }
+  if (t.dataset.pid) { openEditor(t.dataset.pid); return; }
+  if (t.dataset.r) { S.range = +t.dataset.r; renderUp(); return; }
+  if (t.dataset.s) { S.scope = t.dataset.s; renderUp(); return; }
+  if (t.dataset.f) { S.flt = t.dataset.f; S.lim = 80; renderContacts(); return; }
+  if (t.dataset.exp) { S.exp.add(t.dataset.exp); renderUp(); return; }
+  if (t.dataset.rmev !== undefined) { readDraft(); S.draft.ev.splice(+t.dataset.rmev, 1); renderEv(); return; }
+  if (t.dataset.rmfam !== undefined) { readDraft(); S.draft.fam.splice(+t.dataset.rmfam, 1); renderFam(); return; }
+});
+$('addP').onclick = () => openEditor(null);
+$('cMore').onclick = () => { S.lim += 120; renderContacts(); };
+$('q').addEventListener('input', () => { S.q = $('q').value; S.lim = 80; renderContacts(); });
+$('edX').onclick = closeEditor;
+$('edSave').onclick = saveEditor;
+$('edF').addEventListener('submit', e => { e.preventDefault(); saveEditor(); });
+$('e-evAdd').onclick = () => { readDraft(); S.draft.ev.push({id: rid(), label: '', d: null, m: null, y: null}); renderEv(); };
+$('e-famAdd').onclick = () => { readDraft(); S.draft.fam.push({id: rid(), role: S.draft.fam.length ? 'Παιδί' : '', name: '', bd: null, nd: {mode: 'auto'}}); renderFam(); const i = S.draft.fam.length - 1; setTimeout(() => $(`f${i}-n`) && $(`f${i}-n`).focus(), 30); };
+$('edDel').onclick = async () => {
+  const d = S.draft; if (!d) return;
+  if (!(await ask(`Να διαγραφεί η επαφή «${d.name || 'χωρίς όνομα'}» από την εφαρμογή; Στο κινητό σου δεν αλλάζει τίποτα.`, 'Διαγραφή'))) return;
+  closeEditor();
+  try { await del(d.id); toast('Διαγράφηκε'); afterChange(); } catch { toast('Δεν διαγράφηκε. Δοκίμασε ξανά.'); }
+  renderAll();
+};
+$('edF').addEventListener('input', ev => {
+  const id = ev.target.id || '';
+  readDraft();
+  if (id === 'e-name') { fillNd('e-nd', 'e-ndd', S.draft.name, S.draft.nd); }
+  const fm = id.match(/^f(\d+)-(n|y|d|m)$/);
+  if (fm) { const i = +fm[1], f = S.draft.fam[i]; if (fm[2] === 'n') fillNd(`f${i}-nd`, `f${i}-ndd`, f.name, f.nd); $(`f${i}-age`).textContent = ageText(f.bd); }
+  ndHint();
+});
+$('edF').addEventListener('change', ev => {
+  const id = ev.target.id || '';
+  readDraft();
+  if (id === 'e-nd') $('e-ndd').hidden = $('e-nd').value !== 'date';
+  const fm = id.match(/^f(\d+)-nd$/); if (fm) $(`f${fm[1]}-ndd`).hidden = ev.target.value !== 'date';
+  const fd = id.match(/^f(\d+)-(d|m)$/); if (fd) $(`f${fd[1]}-age`).textContent = ageText(S.draft.fam[+fd[1]].bd);
+  ndHint();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('cf').hidden) $('cfNo').click(); else if (!$('ed').hidden) closeEditor(); } });
+addEventListener('hashchange', () => setView(location.hash.slice(1)));
+
+$('vcf').addEventListener('change', async () => {
+  const f = $('vcf').files[0]; if (!f) return;
+  $('impMsg').className = 'msg'; $('impMsg').textContent = 'Διαβάζω το αρχείο…';
+  try {
+    const cards = parseVcf(await f.text());
+    if (!cards.length) { $('impMsg').className = 'msg bad'; $('impMsg').textContent = 'Δεν βρήκα επαφές σε αυτό το αρχείο. Βεβαιώσου ότι είναι αρχείο .vcf από τις Επαφές.'; return; }
+    S.parsed = planImport(cards);
+    $('impMsg').textContent = ''; $('impRes').hidden = false; showPlan();
+  } catch { $('impMsg').className = 'msg bad'; $('impMsg').textContent = 'Δεν μπόρεσα να διαβάσω το αρχείο.'; }
+  $('vcf').value = '';
+});
+$('onlyDated').addEventListener('change', showPlan);
+$('cancelImp').onclick = () => { S.parsed = null; $('impRes').hidden = true; };
+$('doImp').onclick = async () => {
+  const only = $('onlyDated').checked;
+  const sel = (S.parsed || []).filter(x => x.type !== 'same' && (!only || x.dated));
+  if (!sel.length) return;
+  $('impRes').hidden = true; $('impProg').hidden = false; $('impMsg').textContent = '';
+  const errs = await runPool(sel, 3, x => put(x.p), n => { $('impBar').style.width = Math.round(n / sel.length * 100) + '%'; $('impTxt').textContent = `${n} από ${sel.length}`; });
+  $('impProg').hidden = true; S.parsed = null;
+  const q = errs.some(e => e && e.code === 'quota_exceeded');
+  $('impMsg').className = 'msg' + (errs.length ? ' bad' : '');
+  $('impMsg').textContent = errs.length ? (q ? 'Ο χώρος αποθήκευσης γέμισε και κάποιες επαφές δεν μπήκαν.' : `Μπήκαν ${sel.length - errs.length} επαφές. ${errs.length} δεν αποθηκεύτηκαν, φέρε ξανά το ίδιο αρχείο για να συμπληρωθούν.`) : `Έτοιμο. Μπήκαν ${sel.length} επαφές. Δες τα «Επερχόμενα» ή συμπλήρωσε στοιχεία στις «Επαφές».`;
+  afterChange(); renderAll();
+};
+$('bk').onclick = async () => {
+  if (!dl) { $('bkMsg').textContent = 'Η λήψη αρχείων δεν είναι διαθέσιμη εδώ.'; return; }
+  const data = JSON.stringify({app: 'giortes-by-claude', v: 1, exported: ymd(t0()), people: [...S.people.values()]}, null, 1);
+  try { await dl.save({filename: `giortes-antigrafo-${ymd(t0())}.json`, data}); $('bkMsg').className = 'msg'; $('bkMsg').textContent = `Αποθηκεύτηκαν ${S.people.size} επαφές.`; }
+  catch (e) { $('bkMsg').className = 'msg bad'; $('bkMsg').textContent = e && e.code === 'declined' ? 'Η λήψη ακυρώθηκε.' : 'Η λήψη δεν έγινε.'; }
+};
+$('rsF').addEventListener('change', async () => {
+  const f = $('rsF').files[0]; $('rsF').value = ''; if (!f) return;
+  let arr;
+  try { const j = JSON.parse(await f.text()); arr = Array.isArray(j.people) ? j.people.filter(p => p && p.id && p.name) : null; } catch { arr = null; }
+  if (!arr) { $('bkMsg').className = 'msg bad'; $('bkMsg').textContent = 'Το αρχείο δεν είναι αντίγραφο αυτής της εφαρμογής.'; return; }
+  if (!(await ask(`Να επαναφερθούν ${arr.length} επαφές από το αντίγραφο; Όσες έχουν ίδιο αναγνωριστικό θα αντικατασταθούν.`, 'Επαναφορά'))) return;
+  $('bkMsg').className = 'msg'; $('bkMsg').textContent = 'Επαναφορά…';
+  const errs = await runPool(arr, 3, p => put(p), n => { $('bkMsg').textContent = `Επαναφορά ${n} από ${arr.length}…`; });
+  $('bkMsg').textContent = errs.length ? `Επανήλθαν ${arr.length - errs.length}, ${errs.length} απέτυχαν.` : `Επανήλθαν ${arr.length} επαφές.`;
+  afterChange(); renderAll();
+});
+$('wipeAll').onclick = async () => {
+  if (!S.people.size) { toast('Δεν υπάρχουν επαφές'); return; }
+  if (!(await ask(`Να διαγραφούν και οι ${S.people.size} επαφές από την εφαρμογή; Στο κινητό σου δεν αλλάζει τίποτα. Αν δεν έχεις αντίγραφο, όσα συμπλήρωσες θα χαθούν.`, 'Διαγραφή όλων'))) return;
+  const ids = [...S.people.keys()];
+  const errs = await runPool(ids, 3, id => del(id), () => {});
+  toast(errs.length ? `${errs.length} δεν διαγράφηκαν` : 'Διαγράφηκαν όλες');
+  afterChange(); renderAll();
+};
+$('calConn').onclick = connectCal;
+$('calSync').onclick = () => runSync(false);
+$('calWipe').onclick = wipeCal;
+$('calSel').addEventListener('change', () => { const c = S.cal.cals.find(x => x.id === $('calSel').value); S.settings.calId = $('calSel').value; S.settings.calName = c ? c.name : 'Κύριο ημερολόγιο'; saveSettings(); renderCal(); });
+for (const id of ['r0', 'r1', 'r2']) $(id).addEventListener('change', () => { S.settings.rem = ['r0', 'r1', 'r2'].filter(x => $(x).checked).map(x => +$(x).dataset.min); saveSettings(); renderCal(); });
+$('ndScope').addEventListener('change', () => { S.settings.ndScope = $('ndScope').value; saveSettings(); renderCal(); });
+$('icsBtn').onclick = async () => {
+  if (!dl) return;
+  const {text, n} = buildIcs();
+  if (!n) { $('icsMsg').textContent = 'Δεν υπάρχει ακόμη κάτι για το ημερολόγιο.'; return; }
+  try { await dl.save({filename: 'giortes-genethlia.ics', data: text}); $('icsMsg').className = 'msg'; $('icsMsg').textContent = `Έτοιμο: ${n} γεγονότα. Άνοιξε το αρχείο στο iPhone και πάτα «Προσθήκη όλων».`; }
+  catch (e) { $('icsMsg').className = 'msg bad'; $('icsMsg').textContent = e && e.code === 'declined' ? 'Η λήψη ακυρώθηκε.' : 'Η λήψη δεν έγινε.'; }
+};
+
+/* ========== εκκίνηση ========== */
+function start(data) {
+  data = data || {};
+  setView(data.v || location.hash.slice(1) || 'upcoming');
+  if (data.q) { S.q = data.q; $('q').value = data.q; }
+  if (data.draft) openEditor(null, data.draft);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => { if (S.draft && !$('ed').hidden) readDraft(); return {v: S.view, q: S.q, draft: S.draft && !$('ed').hidden ? S.draft : null}; });
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+
+S.mcpPending = true;
+(async () => {
+  const [d, u] = await Promise.all([use('db'), use('user')]);
+  const id = u && u.id ? await Promise.resolve(u.id()).catch(() => null) : null;
+  if (!d || !id) { S.storage = 'none'; S.seen = true; renderAll(); return; }
+  db = d; uid = id; S.storage = 'db';
+  const base = `data/users/${uid}`;
+  peopleCol = db.collection(`${base}/store/people`);
+  setDoc = db.doc(`${base}/settings`);
+  syncDoc = db.doc(`${base}/sync`);
+  const timer = setTimeout(() => { if (!S.loaded) { S.slow = true; renderAll(); } }, 10000);
+  peopleCol.onSnapshot(snap => {
+    for (const ch of snap.docChanges()) {
+      if (ch.type === 'removed') S.people.delete(ch.doc.id);
+      else { const x = clone(ch.doc.data()); S.people.set(ch.doc.id, {...x, name: String(x.name || 'Χωρίς όνομα'), id: ch.doc.id}); }
+    }
+    S.seen = true;
+    if (!snap.metadata.fromCache) { S.loaded = true; S.slow = false; clearTimeout(timer); }
+    renderSoon();
+  }, e => { S.dbErr = e && e.code; S.seen = true; clearTimeout(timer); renderAll(); });
+  setDoc.get().then(s => { if (s.exists) Object.assign(S.settings, clone(s.data())); renderSoon(); }).catch(() => {});
+  syncDoc.get().then(s => { if (s.exists) S.sync = {calId: null, map: {}, last: 0, ...clone(s.data())}; S.syncLoaded = true; renderSoon(); }).catch(() => {});
+})();
+use('mcp').then(m => { mcp = m; S.mcpPending = false; renderAll(); });
+use('downloads').then(x => { dl = x; renderAll(); });
+}
+</script>
+</body>
+</html>
