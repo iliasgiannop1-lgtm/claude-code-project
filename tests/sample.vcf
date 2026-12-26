@@ -1,0 +1,47 @@
+BEGIN:VCARD
+VERSION:3.0
+PRODID:-//Apple Inc.//iPhone OS 17.0//EN
+N:Παπαδόπουλος;Γιώργος;;;
+FN:Γιώργος Παπαδόπουλος
+TEL;type=CELL;type=VOICE;type=pref:+30 691 555 0101
+BDAY;value=date:1985-01-04
+item1.X-ABDATE;type=pref:2012-06-20
+item1.X-ABLabel:_$!<Anniversary>!$_
+item2.X-ABRELATEDNAMES;type=pref:Νίκος
+item2.X-ABLabel:_$!<Child>!$_
+item3.X-ABRELATEDNAMES:Ελένη Παπαδοπούλου
+item3.X-ABLabel:_$!<Spouse>!$_
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Κωνσταντίνου;Μαρία;;;
+FN:Μαρία Κωνσταντίνου
+TEL;type=CELL:6945550202
+BDAY;X-APPLE-OMIT-YEAR=1604:1604-12-28
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Λαμπρόπουλος;Κώστας;;;
+FN:Κώστας Λαμπρόπουλος
+TEL;type=CELL:6975550303
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Ioannou;Dimitris;;;
+FN:Dimitris Ioannou
+TEL:6985550404
+BDAY:1990-12-30
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:;Υδραυλικός;;;
+FN:Υδραυλικός
+TEL:2105550505
+END:VCARD
+BEGIN:VCARD
+VERSION:2.1
+N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=CE=A3=CF=84=CE=AD=CE=BB=CE=BB=CE=B1;=CE=95=CE=BB=CE=AD=CE=BD=CE=B7;;;
+FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=CE=95=CE=BB=CE=AD=CE=BD=CE=B7 =CE=A3=CF=84=CE=AD=CE=BB=CE=BB=CE=B1
+TEL;CELL:6935550606
+BDAY:1979-01-07
+END:VCARD

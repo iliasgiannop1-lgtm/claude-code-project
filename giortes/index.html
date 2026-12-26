@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b0152e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Γιορτές">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
 <title>Γιορτές και γενέθλια</title>
 <meta name="claude:search" content="Προσωπική εφαρμογή για γενέθλια, ονομαστικές εορτές και επετείους, με εισαγωγή επαφών από αρχείο vCard του κινητού. Δείχνει τι έρχεται τις επόμενες μέρες, υπολογίζει αυτόματα τη γιορτή από το όνομα με ελληνικό εορτολόγιο και τις ηλικίες των παιδιών, και γράφει υπενθυμίσεις στο Google Calendar. Birthday and name day tracker with a red pomegranate header, by Claude.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -239,7 +245,7 @@ legend{font-weight:600;font-size:17px;padding:0}
     <h2>Υπενθυμίσεις στο Google Calendar</h2>
     <p>Η εφαρμογή γράφει γενέθλια, γιορτές και επετείους στο Google Calendar σου, με ειδοποίηση στο κινητό. Όσοι γιορτάζουν την ίδια μέρα μπαίνουν σε ένα γεγονός, π.χ. «Γιορτάζουν: Γιώργος Π., Γεωργία Κ.», για να μη γεμίσει το ημερολόγιο.</p>
     <div class="card">
-      <p id="calNo" hidden>Η σύνδεση με το Google Calendar δουλεύει όταν ανοίγεις την εφαρμογή μέσα από το Claude, με συνδεδεμένο το Google Calendar (claude.ai › Ρυθμίσεις › Connectors). Μπορείς να χρησιμοποιήσεις το αρχείο ημερολογίου πιο κάτω.</p>
+      <p id="calNo" hidden>Η αυτόματη σύνδεση με το Google Calendar δουλεύει μόνο όταν ανοίγεις την εφαρμογή μέσα από το Claude, με συνδεδεμένο το Google Calendar (claude.ai › Ρυθμίσεις › Connectors). Εδώ μπορείς να χρησιμοποιήσεις το αρχείο ημερολογίου πιο κάτω.</p>
       <div id="calBox">
         <button class="pri" id="calConn">Σύνδεση με Google Calendar</button>
         <div id="calSet" hidden>
@@ -502,6 +508,42 @@ const S = {
   draft: null, exp: new Set(), parsed: null
 };
 let db = null, uid = null, mcp = null, dl = null, peopleCol = null, setDoc = null, syncDoc = null;
+const inClaude = !!(window.claude && window.claude.use);
+let readyRes; const ready = new Promise(r => readyRes = r);
+const LS = 'giortes.v1';
+let lsT = 0;
+function lsSave() {
+  clearTimeout(lsT);
+  lsT = setTimeout(() => {
+    try { localStorage.setItem(LS, JSON.stringify({v: 1, people: [...S.people.values()], settings: S.settings})); S.lsErr = false; }
+    catch { S.lsErr = true; renderAll(); }
+  }, 150);
+}
+function startLocal() {
+  let ok = false;
+  try { localStorage.setItem('giortes.t', '1'); localStorage.removeItem('giortes.t'); ok = true; } catch {}
+  if (ok) {
+    S.storage = 'local';
+    try {
+      const j = JSON.parse(localStorage.getItem(LS) || 'null');
+      if (j) {
+        for (const p of j.people || []) if (p && p.id && !S.people.has(p.id)) S.people.set(p.id, {...p, name: String(p.name || 'Χωρίς όνομα')});
+        Object.assign(S.settings, j.settings || {});
+      }
+    } catch {}
+    if (S.people.size) lsSave();
+  } else S.storage = 'none';
+  S.seen = true; S.loaded = true; readyRes(); renderAll();
+}
+async function saveFile(filename, data) {
+  if (dl) return dl.save({filename, data});
+  if (inClaude) throw {code: 'unavailable'};
+  const url = URL.createObjectURL(new Blob([data], {type: filename.endsWith('.ics') ? 'text/calendar' : 'application/json'}));
+  const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return {status: 'saved'};
+}
+const canSave = () => !!dl || !inClaude;
 const Q = {};
 const serial = (k, fn) => (Q[k] = (Q[k] || Promise.resolve()).then(fn, fn));
 const use = n => (window.claude && window.claude.use) ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null);
@@ -519,6 +561,8 @@ function ask(text, ok = 'Ναι') {
 async function put(p) {
   p.updated = Date.now();
   S.people.set(p.id, p);
+  await ready;
+  if (S.storage === 'local') { lsSave(); return; }
   if (!peopleCol) return;
   for (let i = 0; i < 4; i++) {
     try { await serial('p:' + p.id, () => peopleCol.doc(p.id).set(clone(p))); return; }
@@ -528,8 +572,8 @@ async function put(p) {
     }
   }
 }
-async function del(id) { S.people.delete(id); if (peopleCol) await serial('p:' + id, () => peopleCol.doc(id).delete()); }
-const saveSettings = () => setDoc && serial('set', () => setDoc.set(clone(S.settings))).catch(() => {});
+async function del(id) { S.people.delete(id); await ready; if (S.storage === 'local') { lsSave(); return; } if (peopleCol) await serial('p:' + id, () => peopleCol.doc(id).delete()); }
+const saveSettings = () => S.storage === 'local' ? lsSave() : setDoc && serial('set', () => setDoc.set(clone(S.settings))).catch(() => {});
 const saveSync = () => syncDoc && serial('sync', () => syncDoc.set(clone(S.sync))).catch(() => {});
 
 /* ========== γεγονότα ========== */
@@ -640,7 +684,8 @@ function renderAll() {
   if (S.view === 'calendar') renderCal();
   $('tCount').textContent = S.people.size ? `(${S.people.size})` : '';
   const w = $('warn');
-  if (S.storage === 'none') { w.hidden = false; w.textContent = 'Η αποθήκευση δεν είναι διαθέσιμη σε αυτή την προβολή. Άνοιξε την εφαρμογή από το claude.ai, συνδεδεμένος στον λογαριασμό σου, για να κρατιούνται τα στοιχεία.'; }
+  if (S.storage === 'none') { w.hidden = false; w.textContent = 'Η αποθήκευση δεν είναι διαθέσιμη σε αυτή την προβολή, οπότε όσα γράψεις χάνονται όταν κλείσεις τη σελίδα. Άνοιξε την εφαρμογή από το claude.ai, συνδεδεμένος στον λογαριασμό σου.'; }
+  else if (S.storage === 'local') { w.hidden = false; w.textContent = S.lsErr ? 'Η συσκευή δεν άφησε να αποθηκευτούν οι τελευταίες αλλαγές. Κατέβασε αντίγραφο ασφαλείας από την καρτέλα Εισαγωγή.' : 'Τα στοιχεία κρατιούνται μόνο σε αυτή τη συσκευή. Κατέβαζε συχνά αντίγραφο ασφαλείας (καρτέλα Εισαγωγή). Στο iPhone πρόσθεσε τη σελίδα στην οθόνη Αφετηρίας (Κοινοποίηση › Προσθήκη στην οθόνη Αφετηρίας), για να μη σβηστούν.'; }
   else if (S.dbErr) { w.hidden = false; w.textContent = 'Δεν ήταν δυνατή η σύνδεση με την αποθήκευση. Κλείσε και άνοιξε ξανά την εφαρμογή.'; }
   else w.hidden = true;
   updateDot();
@@ -1070,8 +1115,9 @@ function renderCal() {
   if (S.view !== 'calendar') return;
   $('calNo').hidden = !!mcp || S.mcpPending;
   $('calBox').hidden = !mcp;
-  $('icsCard').hidden = !dl;
+  $('icsCard').hidden = !canSave();
   if (!mcp) return;
+  if (S.cal.status === 'idle' && !S.cal.auto && (S.sync.last || (S.settings.calId && S.settings.calId !== 'primary'))) { S.cal.auto = true; connectCal(); return; }
   const ready = S.cal.status === 'ready';
   $('calConn').hidden = ready;
   $('calSet').hidden = !ready;
@@ -1200,9 +1246,9 @@ $('doImp').onclick = async () => {
   afterChange(); renderAll();
 };
 $('bk').onclick = async () => {
-  if (!dl) { $('bkMsg').textContent = 'Η λήψη αρχείων δεν είναι διαθέσιμη εδώ.'; return; }
+  if (!canSave()) { $('bkMsg').textContent = 'Η λήψη αρχείων δεν είναι διαθέσιμη εδώ.'; return; }
   const data = JSON.stringify({app: 'giortes-by-claude', v: 1, exported: ymd(t0()), people: [...S.people.values()]}, null, 1);
-  try { await dl.save({filename: `giortes-antigrafo-${ymd(t0())}.json`, data}); $('bkMsg').className = 'msg'; $('bkMsg').textContent = `Αποθηκεύτηκαν ${S.people.size} επαφές.`; }
+  try { await saveFile(`giortes-antigrafo-${ymd(t0())}.json`, data); $('bkMsg').className = 'msg'; $('bkMsg').textContent = `Αποθηκεύτηκαν ${S.people.size} επαφές.`; }
   catch (e) { $('bkMsg').className = 'msg bad'; $('bkMsg').textContent = e && e.code === 'declined' ? 'Η λήψη ακυρώθηκε.' : 'Η λήψη δεν έγινε.'; }
 };
 $('rsF').addEventListener('change', async () => {
@@ -1231,12 +1277,15 @@ $('calSel').addEventListener('change', () => { const c = S.cal.cals.find(x => x.
 for (const id of ['r0', 'r1', 'r2']) $(id).addEventListener('change', () => { S.settings.rem = ['r0', 'r1', 'r2'].filter(x => $(x).checked).map(x => +$(x).dataset.min); saveSettings(); renderCal(); });
 $('ndScope').addEventListener('change', () => { S.settings.ndScope = $('ndScope').value; saveSettings(); renderCal(); });
 $('icsBtn').onclick = async () => {
-  if (!dl) return;
+  if (!canSave()) return;
   const {text, n} = buildIcs();
   if (!n) { $('icsMsg').textContent = 'Δεν υπάρχει ακόμη κάτι για το ημερολόγιο.'; return; }
-  try { await dl.save({filename: 'giortes-genethlia.ics', data: text}); $('icsMsg').className = 'msg'; $('icsMsg').textContent = `Έτοιμο: ${n} γεγονότα. Άνοιξε το αρχείο στο iPhone και πάτα «Προσθήκη όλων».`; }
+  try { await saveFile('giortes-genethlia.ics', text); $('icsMsg').className = 'msg'; $('icsMsg').textContent = `Έτοιμο: ${n} γεγονότα. Άνοιξε το αρχείο στο iPhone και πάτα «Προσθήκη όλων».`; }
   catch (e) { $('icsMsg').className = 'msg bad'; $('icsMsg').textContent = e && e.code === 'declined' ? 'Η λήψη ακυρώθηκε.' : 'Η λήψη δεν έγινε.'; }
 };
+
+/* ========== για τις αυτόματες δοκιμές (μόνο ανάγνωση) ========== */
+window.giortesTest = Object.freeze({easter, ruleDate, lookup, parseVcf, guessFirst});
 
 /* ========== εκκίνηση ========== */
 function start(data) {
@@ -1253,8 +1302,8 @@ S.mcpPending = true;
 (async () => {
   const [d, u] = await Promise.all([use('db'), use('user')]);
   const id = u && u.id ? await Promise.resolve(u.id()).catch(() => null) : null;
-  if (!d || !id) { S.storage = 'none'; S.seen = true; renderAll(); return; }
-  db = d; uid = id; S.storage = 'db';
+  if (!d || !id) { startLocal(); return; }
+  db = d; uid = id; S.storage = 'db'; readyRes();
   const base = `data/users/${uid}`;
   peopleCol = db.collection(`${base}/store/people`);
   setDoc = db.doc(`${base}/settings`);
