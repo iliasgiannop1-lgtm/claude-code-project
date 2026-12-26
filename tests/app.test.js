@@ -42,8 +42,10 @@ async function importSample(page) {
   await page.click('.tab[data-v=import]');
   await page.setInputFiles('#vcf', VCF);
   await page.waitForTimeout(200);
+  const stats = (await page.textContent('#impStats')).replace(/\s+/g, ' ');
   await page.click('#doImp');
   await page.waitForTimeout(500);
+  return stats;
 }
 
 (async () => {
@@ -77,7 +79,8 @@ async function importSample(page) {
   // 2. Εισαγωγή, επεξεργασία και αποθήκευση έξω από το Claude
   {
     const { page, errors, ctx } = await newPage(browser, false);
-    await importSample(page);
+    const stats = await importSample(page);
+    check(/7επαφές στο αρχείο/.test(stats) && /1διπλές, ενώθηκαν/.test(stats), 'η ίδια επαφή δύο φορές στο αρχείο ενώνεται σε μία');
     check(/Μπήκαν 6 επαφές/.test(await page.textContent('#impMsg')), 'εισαγωγή 6 επαφών από το .vcf (και Android quoted printable)');
     await page.click('.tab[data-v=contacts]');
     const rows = await page.$$eval('.c', els => els.map(e => e.innerText));

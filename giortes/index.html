@@ -560,14 +560,17 @@ function ask(text, ok = 'Ναι') {
 /* ========== αποθήκευση ========== */
 async function put(p) {
   p.updated = Date.now();
+  const prev = S.people.get(p.id);
   S.people.set(p.id, p);
   await ready;
   if (S.storage === 'local') { lsSave(); return; }
   if (!peopleCol) return;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     try { await serial('p:' + p.id, () => peopleCol.doc(p.id).set(clone(p))); return; }
     catch (e) {
-      if (['resource_exhausted', 'unavailable'].includes(e && e.code) && i < 3) { await sleep(700 * (i + 1) + Math.random() * 500); continue; }
+      if (['resource_exhausted', 'unavailable'].includes(e && e.code) && i < 5) { await sleep(Math.min(1000 * 2 ** i, 10000) + Math.random() * 600); continue; }
+      // να μη φαίνεται αποθηκευμένο κάτι που δεν αποθηκεύτηκε, ώστε μια νέα εισαγωγή να το ξαναπροσπαθήσει
+      if (S.people.get(p.id) === p) { if (prev) S.people.set(p.id, prev); else S.people.delete(p.id); }
       throw e;
     }
   }
@@ -886,27 +889,44 @@ function parseVcf(text) {
 }
 const phKey = s => { const d = String(s || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(-10) : ''; };
 function planImport(cards) {
-  const byPh = new Map(), byName = new Map();
-  for (const p of S.people.values()) { for (const x of p.phones || []) { const k = phKey(x); if (k) byPh.set(k, p.id); } byName.set(norm(p.name), p.id); }
+  const byPh = new Map(), byName = new Map(), byEm = new Map(), planned = new Map();
+  const emKey = e => String(e || '').trim().toLowerCase();
+  const index = p => { for (const x of p.phones || []) { const k = phKey(x); if (k && !byPh.has(k)) byPh.set(k, p.id); } if (p.email && !byEm.has(emKey(p.email))) byEm.set(emKey(p.email), p.id); const n = norm(p.name); if (n && !byName.has(n)) byName.set(n, p.id); };
+  for (const p of S.people.values()) index(p);
   const out = [];
   for (const c of cards) {
     let id = null;
+    // ίδιο άτομο = κοινό τηλέφωνο ή email. Με το όνομα μόνο όταν η μία από τις δύο κάρτες δεν έχει τηλέφωνο,
+    // για να μην ενωθούν δύο διαφορετικοί άνθρωποι με το ίδιο όνομα.
     for (const x of c.phones) { const k = phKey(x); if (k && byPh.has(k)) { id = byPh.get(k); break; } }
-    if (!id) id = byName.get(norm(c.name)) || null;
+    if (!id) for (const e of c.emails) if (byEm.has(emKey(e))) { id = byEm.get(emKey(e)); break; }
+    if (!id) {
+      const cand = byName.get(norm(c.name));
+      const cp = cand && (planned.has(cand) ? planned.get(cand).p : S.people.get(cand));
+      if (cp && (!c.phones.some(phKey) || !(cp.phones || []).some(phKey))) id = cand;
+    }
+    if (id && !planned.has(id) && !S.people.has(id)) id = null;
     const dated = !!(c.bd || c.ev.length || c.fam.length);
     if (id) {
-      const p = clone(S.people.get(id)); let ch = false;
+      // η ίδια επαφή μπορεί να υπάρχει πολλές φορές στο αρχείο (π.χ. iCloud και Gmail): ενώνονται σε μία
+      const item = planned.get(id);
+      const p = item ? item.p : clone(S.people.get(id)); let ch = false;
+      if (!p.email && c.emails[0]) { p.email = c.emails[0]; ch = true; }
+      if (!p.notes && c.note) { p.notes = c.note; ch = true; }
       for (const x of c.phones) if (!(p.phones || []).some(y => phKey(y) === phKey(x))) { p.phones = [...(p.phones || []), x]; ch = true; }
       if (!(p.bd && p.bd.d) && c.bd) { p.bd = c.bd; ch = true; }
       if (p.bd && c.bd && !p.bd.y && c.bd.y && p.bd.d === c.bd.d && p.bd.m === c.bd.m) { p.bd.y = c.bd.y; ch = true; }
       for (const v of c.ev) if (!(p.ev || []).some(x => x.d === v.d && x.m === v.m)) { p.ev = [...(p.ev || []), v]; ch = true; }
       for (const f of c.fam) if (!(p.fam || []).some(x => norm(x.name) === norm(f.name))) { p.fam = [...(p.fam || []), f]; ch = true; }
-      out.push({type: ch ? 'upd' : 'same', p, dated});
+      index(p);
+      if (item) { item.dup = (item.dup || 0) + 1; item.dated = item.dated || dated; if (ch && item.type === 'same') item.type = 'upd'; continue; }
+      const it = {type: ch ? 'upd' : 'same', p, dated};
+      out.push(it); planned.set(id, it);
     } else {
       const p = {id: rid(), name: c.name, first: guessFirst(c.name, c.given), phones: c.phones.slice(0, 5), email: c.emails[0] || '', star: false, bd: c.bd, nd: {mode: 'auto'}, ev: c.ev, fam: c.fam, notes: c.note || '', cal: true, src: 'vcf', created: Date.now()};
-      out.push({type: 'new', p, dated});
-      for (const x of p.phones) { const k = phKey(x); if (k) byPh.set(k, p.id); }
-      byName.set(norm(p.name), p.id);
+      const it = {type: 'new', p, dated};
+      out.push(it); planned.set(p.id, it);
+      index(p);
     }
   }
   return out;
@@ -917,7 +937,8 @@ function showPlan() {
   const sel = pl.filter(x => x.type !== 'same' && (!only || x.dated));
   const n = pl.filter(x => x.type === 'new').length, u = pl.filter(x => x.type === 'upd').length;
   const withBd = pl.filter(x => x.p.bd && x.p.bd.d).length, withNd = pl.filter(x => ndOf(x.p.nd, firstOf(x.p))).length;
-  $('impStats').innerHTML = [[pl.length, 'επαφές στο αρχείο'], [n, 'καινούργιες'], [u, 'θα ενημερωθούν'], [withBd, 'έχουν γενέθλια'], [withNd, 'βρέθηκε γιορτή']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
+  const dup = pl.reduce((a, x) => a + (x.dup || 0), 0);
+  $('impStats').innerHTML = [[pl.length + dup, 'επαφές στο αρχείο'], ...(dup ? [[dup, 'διπλές, ενώθηκαν']] : []), [n, 'καινούργιες'], [u, 'θα ενημερωθούν'], [withBd, 'έχουν γενέθλια'], [withNd, 'βρέθηκε γιορτή']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   $('doImp').textContent = sel.length ? `Εισαγωγή ${sel.length} επαφών` : 'Δεν υπάρχει κάτι καινούργιο';
   $('doImp').disabled = !sel.length;
 }
@@ -966,7 +987,8 @@ function desiredEvents() {
     const list = names.slice(0, 3).join(', ') + (n > 3 ? ` +${n - 3}` : '');
     const summary = g.kind === 'bd' ? `Γενέθλια: ${list}` : g.kind === 'nd' ? `${n > 1 ? 'Γιορτάζουν' : 'Γιορτάζει'}: ${list}` : `${n > 1 ? 'Επέτειοι' : 'Επέτειος'}: ${list}`;
     const head = g.kind === 'nd' && g.labels.size ? [...g.labels].join(', ') + '\n\n' : '';
-    const description = head + uniq.map(i => '• ' + i.l).join('\n') + '\n\nΓιορτές & Γενέθλια · by Claude';
+    const lines = uniq.map(i => '• ' + i.l);
+    const description = head + (lines.length > 60 ? [...lines.slice(0, 60), `και άλλοι ${lines.length - 60}`] : lines).join('\n') + '\n\nΓιορτές & Γενέθλια · by Claude';
     const rrule = g.y ? null : (g.m === 2 && g.d === 29 ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY');
     const sy = g.y || Y, sd = mkDM(sy, g.m, g.d);
     out.push({key: g.key, kind: g.kind, summary, description, rrule, date: ymd(sd), movable: !!g.y});
